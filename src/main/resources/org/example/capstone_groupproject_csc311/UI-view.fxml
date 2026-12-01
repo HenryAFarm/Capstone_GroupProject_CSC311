@@ -15,26 +15,26 @@
 <StackPane stylesheets="@style.css" styleClass="app-root"
            xmlns:fx="http://javafx.com/fxml"
            fx:controller="org.example.capstone_groupproject_csc311.service.UIController"
-           prefHeight="600.0" prefWidth="800.0">
-    <ScrollPane fx:id="mainScrollPane" fitToWidth="true" hbarPolicy="NEVER"
+           prefHeight="800.0" prefWidth="1100.0">
+    <ScrollPane fx:id="mainScrollPane" fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER"
                 styleClass="main-scroll">
         <content>
-            <VBox fx:id="mainContent" alignment="TOP_CENTER" spacing="10.0"
-                  maxWidth="760.0" styleClass="content-card">
+            <VBox fx:id="mainContent" alignment="TOP_CENTER" spacing="16.0"
+                  maxWidth="Infinity" styleClass="content-card">
                 <padding>
-                    <Insets bottom="16.0" left="28.0" right="28.0" top="16.0"/>
+                    <Insets bottom="28.0" left="48.0" right="48.0" top="28.0"/>
                 </padding>
 
-                <StackPane prefHeight="58.0" maxWidth="700.0">
+                <StackPane prefHeight="68.0" maxWidth="1200.0">
                     <VBox alignment="CENTER" spacing="5.0" styleClass="heading">
                         <Label text="Image Describer" styleClass="title"/>
                         <Label text="Choose an image or drag one into the preview area." styleClass="subtitle"/>
                     </VBox>
                 </StackPane>
 
-                <StackPane fx:id="imageDropArea" alignment="CENTER" prefHeight="325.0"
-                           maxWidth="700.0" styleClass="drop-area">
-                    <ImageView fx:id="imagePreview" fitWidth="660.0" fitHeight="285.0"
+                <StackPane fx:id="imageDropArea" alignment="CENTER" prefHeight="390.0"
+                           maxWidth="900.0" styleClass="drop-area">
+                    <ImageView fx:id="imagePreview" fitWidth="640.0" fitHeight="350.0"
                                preserveRatio="true" smooth="true"/>
                     <Label fx:id="placeholderLabel" text="Drop an image here" styleClass="placeholder"/>
                 </StackPane>
@@ -42,9 +42,9 @@
                 <Button text="Choose Image..." onAction="#chooseImage" styleClass="primary-button"/>
                 <Label fx:id="statusLabel" text="No image selected." wrapText="true" styleClass="status-label"/>
                 <Label text="Generated description" styleClass="section-title"/>
-                <HBox alignment="CENTER" spacing="12.0" maxWidth="660.0" styleClass="caption-row">
+                <HBox alignment="CENTER" spacing="12.0" maxWidth="1000.0" styleClass="caption-row">
                     <TextArea fx:id="captionPreview" text="The generated description will appear here."
-                              prefWidth="460.0" prefRowCount="3" maxWidth="480.0"
+                              prefWidth="760.0" prefRowCount="3" maxWidth="800.0"
                               wrapText="true" editable="false" styleClass="caption-area"/>
                     <Button fx:id="speakButton" text="Read Aloud" onAction="#speakDescription"
                             disable="true" styleClass="secondary-button"/>
@@ -57,6 +57,17 @@
             </VBox>
         </content>
     </ScrollPane>
+
+    <VBox fx:id="welcomePanel" alignment="CENTER_LEFT" spacing="8.0"
+          maxWidth="420.0" pickOnBounds="false"
+          StackPane.alignment="TOP_LEFT" styleClass="welcome-overlay">
+        <StackPane.margin>
+            <Insets left="18.0" top="35.0"/>
+        </StackPane.margin>
+        <Label fx:id="welcomeLabel" text="Welcome Back User!" wrapText="false"
+               textOverrun="ELLIPSIS" maxWidth="384.0" styleClass="welcome-title"/>
+        <Label text="Let's create fun" wrapText="true" styleClass="welcome-subtitle"/>
+    </VBox>
 
     <VBox fx:id="accountBrowser" spacing="10.0" visible="false" managed="false"
           styleClass="account-browser">
@@ -78,7 +89,7 @@
             <Insets right="12.0" top="10.0"/>
         </padding>
         <Button text="?" onAction="#showLoginPage" styleClass="account-icon-button"/>
-        <Hyperlink text="Create profile" onAction="#showRegistrationPage"
+        <Hyperlink fx:id="profileLink" text="Create profile" onAction="#openProfileOrRegistration"
                    styleClass="account-link"/>
     </VBox>
 </StackPane>

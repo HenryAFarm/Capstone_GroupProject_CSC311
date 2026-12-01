@@ -4,6 +4,7 @@
 }
 
 .content-card {
+    -fx-alignment: center;
     -fx-background-color: white;
     -fx-background-radius: 22;
     -fx-effect: dropshadow(gaussian, rgba(38, 58, 95, 0.16), 28, 0.18, 0, 10);
@@ -45,6 +46,21 @@
 .account-link {
     -fx-font-size: 10px;
     -fx-text-fill: #1d4ed8;
+}
+
+.welcome-overlay {
+    -fx-background-color: transparent;
+}
+
+.welcome-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #172554;
+}
+
+.welcome-subtitle {
+    -fx-font-size: 15px;
+    -fx-text-fill: #64748b;
 }
 
 .account-browser {

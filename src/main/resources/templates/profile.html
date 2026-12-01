@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My profile</title>
+</head>
+<body>
+<h1>My profile</h1>
+<p>Signed in as <strong th:text="${username}">username</strong></p>
+<p><a th:href="@{/history}">My saved descriptions</a></p>
+<form th:action="@{/logout}" method="post">
+    <button type="submit">Sign out</button>
+</form>
+</body>
+</html>

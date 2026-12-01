@@ -5,6 +5,7 @@ import javafx.concurrent.Task;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.image.Image;
@@ -32,12 +33,15 @@ import java.util.concurrent.Future;
 
 public class UIController {
     private static final String ACCOUNT_PAGES_URL = "http://localhost:8080";
-    private static final double MAX_PREVIEW_WIDTH = 660.0;
-    private static final double MAX_PREVIEW_HEIGHT = 285.0;
+    private static final double MAX_PREVIEW_WIDTH = 640.0;
+    private static final double MAX_PREVIEW_HEIGHT = 350.0;
     private static final double DROP_AREA_PADDING = 28.0;
 
     @FXML
     private ScrollPane mainScrollPane;
+
+    @FXML
+    private VBox welcomePanel;
 
     @FXML
     private VBox accountBrowser;
@@ -69,6 +73,12 @@ public class UIController {
     @FXML
     private Button saveDescriptionButton;
 
+    @FXML
+    private Label welcomeLabel;
+
+    @FXML
+    private Hyperlink profileLink;
+
     private final ImageCaptioner imageCaptioner = new ImageCaptioner();
     private final LocalImageClassifier imageClassifier = new LocalImageClassifier();
     private final ExecutorService analysisExecutor = Executors.newSingleThreadExecutor(task -> {
@@ -91,6 +101,9 @@ public class UIController {
     private String pendingFileName;
     private String pendingDescription;
     private int savePollAttempts;
+    private int profileCheckAttempts;
+    private long profileCheckId;
+    private String currentUsername;
 
     @FXML
     private void showLoginPage() {
@@ -100,6 +113,11 @@ public class UIController {
     @FXML
     private void showRegistrationPage() {
         showAccountPage("/register");
+    }
+
+    @FXML
+    private void openProfileOrRegistration() {
+        showAccountPage(currentUsername == null ? "/register" : "/profile");
     }
 
     @FXML
@@ -116,6 +134,8 @@ public class UIController {
     private void showAccountBrowser() {
         mainScrollPane.setVisible(false);
         mainScrollPane.setManaged(false);
+        welcomePanel.setVisible(false);
+        welcomePanel.setManaged(false);
         accountMenu.setVisible(false);
         accountMenu.setManaged(false);
         accountBrowser.setVisible(true);
@@ -200,6 +220,72 @@ public class UIController {
         poll.play();
     }
 
+    private void refreshSignedInProfile() {
+        long checkId = ++profileCheckId;
+        profileCheckAttempts = 0;
+        try {
+            accountWebView.getEngine().executeScript(
+                    "window.__profileStatus = null;"
+                            + "window.__profileName = '';"
+                            + "(async function() {"
+                            + "try {"
+                            + "const response = await fetch('/api/account/me', "
+                            + "{credentials: 'same-origin'});"
+                            + "if (response.ok) {"
+                            + "const account = await response.json();"
+                            + "window.__profileName = account.username;"
+                            + "}"
+                            + "window.__profileStatus = response.status;"
+                            + "} catch (error) { window.__profileStatus = -1; }"
+                            + "})();");
+            pollSignedInProfile(checkId);
+        } catch (RuntimeException exception) {
+            setSignedInProfile(null);
+        }
+    }
+
+    private void pollSignedInProfile(long checkId) {
+        javafx.animation.PauseTransition poll =
+                new javafx.animation.PauseTransition(Duration.millis(100));
+        poll.setOnFinished(event -> {
+            if (checkId != profileCheckId) {
+                return;
+            }
+            try {
+                Object result = accountWebView.getEngine().executeScript("window.__profileStatus");
+                if (result instanceof Number status) {
+                    if (status.intValue() == 200) {
+                        Object username = accountWebView.getEngine()
+                                .executeScript("window.__profileName");
+                        setSignedInProfile(username == null ? null : username.toString());
+                    } else {
+                        setSignedInProfile(null);
+                    }
+                    return;
+                }
+                if (++profileCheckAttempts >= 30) {
+                    setSignedInProfile(null);
+                    return;
+                }
+                pollSignedInProfile(checkId);
+            } catch (RuntimeException exception) {
+                setSignedInProfile(null);
+            }
+        });
+        poll.play();
+    }
+
+    private void setSignedInProfile(String username) {
+        currentUsername = username == null || username.isBlank() ? null : username;
+        if (currentUsername == null) {
+            welcomeLabel.setText("Welcome Back User!");
+            profileLink.setText("Create profile");
+        } else {
+            welcomeLabel.setText("Welcome Back " + currentUsername + "!");
+            profileLink.setText("Profile");
+        }
+    }
+
     private void handleDescriptionSaveResult(int status) {
         if (status == 201) {
             finishDescriptionSave("Description saved to your history.", false);
@@ -267,6 +353,8 @@ public class UIController {
         accountMenu.setManaged(true);
         mainScrollPane.setVisible(true);
         mainScrollPane.setManaged(true);
+        welcomePanel.setVisible(true);
+        welcomePanel.setManaged(true);
     }
 
     @FXML
@@ -274,6 +362,7 @@ public class UIController {
         accountWebView.getEngine().getLoadWorker().stateProperty().addListener(
                 (observable, oldState, newState) -> {
                     if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
+                        refreshSignedInProfile();
                         if (historyPageRequested) {
                             historyPageRequested = false;
                             if (accountWebView.getEngine().getLocation()

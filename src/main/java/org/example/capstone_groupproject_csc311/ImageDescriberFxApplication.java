@@ -19,6 +19,8 @@ import java.io.IOException;
 import java.net.URL;
 
 public class ImageDescriberFxApplication extends Application {
+    private static final double WINDOW_WIDTH = 1100;
+    private static final double WINDOW_HEIGHT = 800;
     private ConfigurableApplicationContext springContext;
 
     @Override
@@ -27,7 +29,7 @@ public class ImageDescriberFxApplication extends Application {
 
         FXMLLoader fxmlLoader = new FXMLLoader(
                 ImageDescriberFxApplication.class.getResource("UI-view.fxml"));
-        Scene mainScene = new Scene(fxmlLoader.load(), 800, 600);
+        Scene mainScene = new Scene(fxmlLoader.load(), WINDOW_WIDTH, WINDOW_HEIGHT);
         UIController controller = fxmlLoader.getController();
         stage.setOnHidden(event -> controller.close());
 
@@ -48,8 +50,9 @@ public class ImageDescriberFxApplication extends Application {
         VBox splashContent = new VBox(12, splashImage, title);
         splashContent.setAlignment(javafx.geometry.Pos.CENTER);
 
-        stage.setScene(new Scene(splashContent, 800, 600));
+        stage.setScene(new Scene(splashContent, WINDOW_WIDTH, WINDOW_HEIGHT));
         stage.setTitle("Image describer");
+        stage.setMaximized(true);
         stage.show();
 
         PauseTransition splashDuration = new PauseTransition(Duration.seconds(2.5));
