@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My saved descriptions</title>
+</head>
+<body>
+<h1>Saved descriptions</h1>
+<p>Signed in as <strong th:text="${username}">user</strong></p>
+
+<p th:if="${#lists.isEmpty(descriptions)}">
+    No saved descriptions yet. Describe an image in the app and save it to see it here.
+</p>
+
+<table th:unless="${#lists.isEmpty(descriptions)}" border="1" cellpadding="6">
+    <thead>
+    <tr>
+        <th>Saved</th>
+        <th>Image</th>
+        <th>Description</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="item : ${descriptions}">
+        <td th:text="${#temporals.format(item.createdAt(), 'yyyy-MM-dd HH:mm', T(java.time.ZoneId).systemDefault())}">time</td>
+        <td th:text="${item.fileName()}">file</td>
+        <td th:text="${item.description()}">description</td>
+        <td>
+            <form th:action="@{/history/{id}/delete(id=${item.id()})}" method="post">
+                <button type="submit">Delete</button>
+            </form>
+        </td>
+    </tr>
+    </tbody>
+</table>
+
+<p><a th:href="@{/}">Back</a></p>
+</body>
+</html>
