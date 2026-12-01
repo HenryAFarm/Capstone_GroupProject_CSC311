@@ -9,6 +9,15 @@
     -fx-effect: dropshadow(gaussian, rgba(38, 58, 95, 0.16), 28, 0.18, 0, 10);
 }
 
+.main-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.main-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
 .account-menu {
     -fx-padding: 0 0 0 8;
 }

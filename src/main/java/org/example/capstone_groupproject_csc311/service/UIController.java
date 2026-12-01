@@ -2,8 +2,10 @@ package org.example.capstone_groupproject_csc311.service;
 
 import javafx.fxml.FXML;
 import javafx.concurrent.Task;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -14,6 +16,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.scene.web.WebView;
+import javafx.util.Duration;
 
 import java.io.File;
 import java.io.IOException;
@@ -22,6 +25,7 @@ import java.io.InputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -33,7 +37,7 @@ public class UIController {
     private static final double DROP_AREA_PADDING = 28.0;
 
     @FXML
-    private VBox mainContent;
+    private ScrollPane mainScrollPane;
 
     @FXML
     private VBox accountBrowser;
@@ -62,6 +66,9 @@ public class UIController {
     @FXML
     private Button speakButton;
 
+    @FXML
+    private Button saveDescriptionButton;
+
     private final ImageCaptioner imageCaptioner = new ImageCaptioner();
     private final LocalImageClassifier imageClassifier = new LocalImageClassifier();
     private final ExecutorService analysisExecutor = Executors.newSingleThreadExecutor(task -> {
@@ -77,6 +84,13 @@ public class UIController {
     private Future<?> activeAnalysis;
     private long analysisRequestId;
     private boolean descriptionAvailable;
+    private boolean historyPageRequested;
+    private boolean savePending;
+    private boolean savingDescription;
+    private String selectedFileName;
+    private String pendingFileName;
+    private String pendingDescription;
+    private int savePollAttempts;
 
     @FXML
     private void showLoginPage() {
@@ -88,14 +102,161 @@ public class UIController {
         showAccountPage("/register");
     }
 
+    @FXML
+    private void showHistoryPage() {
+        historyPageRequested = true;
+        showAccountPage("/history");
+    }
+
     private void showAccountPage(String path) {
         accountWebView.getEngine().load(ACCOUNT_PAGES_URL + path);
-        mainContent.setVisible(false);
-        mainContent.setManaged(false);
+        showAccountBrowser();
+    }
+
+    private void showAccountBrowser() {
+        mainScrollPane.setVisible(false);
+        mainScrollPane.setManaged(false);
         accountMenu.setVisible(false);
         accountMenu.setManaged(false);
         accountBrowser.setVisible(true);
         accountBrowser.setManaged(true);
+    }
+
+    @FXML
+    private void saveDescription() {
+        String description = captionPreview.getText().strip();
+        if (savingDescription || !descriptionAvailable
+                || description.isEmpty() || selectedFileName == null) {
+            return;
+        }
+
+        pendingFileName = selectedFileName;
+        pendingDescription = description;
+        savingDescription = true;
+        savePending = true;
+        saveDescriptionButton.setDisable(true);
+        statusLabel.setText("Saving description to your history...");
+        if (accountWebView.getEngine().getLoadWorker().getState()
+                == javafx.concurrent.Worker.State.SUCCEEDED) {
+            startDescriptionSave();
+        }
+    }
+
+    private void startDescriptionSave() {
+        savePending = false;
+        savePollAttempts = 0;
+        String fileName = toJavaScriptString(pendingFileName);
+        String description = toJavaScriptString(pendingDescription);
+        String script = "window.__historySaveStatus = null;"
+                + "window.__historySaveMessage = '';"
+                + "window.__historySaveError = '';"
+                + "(async function() {"
+                + "try {"
+                + "const csrfResponse = await fetch('/api/descriptions/csrf');"
+                + "if (!csrfResponse.ok) { window.__historySaveStatus = csrfResponse.status; return; }"
+                + "const csrf = await csrfResponse.json();"
+                + "const response = await fetch('/api/descriptions', {"
+                + "method: 'POST', credentials: 'same-origin',"
+                + "headers: {'Content-Type': 'application/json', [csrf.headerName]: csrf.token},"
+                + "body: JSON.stringify({fileName: " + fileName
+                + ", description: " + description + "})"
+                + "});"
+                + "window.__historySaveMessage = await response.text();"
+                + "window.__historySaveStatus = response.status;"
+                + "} catch (error) {"
+                + "window.__historySaveStatus = -1;"
+                + "window.__historySaveError = String(error);"
+                + "}"
+                + "})();";
+        try {
+            accountWebView.getEngine().executeScript(script);
+            pollDescriptionSave();
+        } catch (RuntimeException exception) {
+            finishDescriptionSave("Could not save the description: " + exception.getMessage(), true);
+        }
+    }
+
+    private void pollDescriptionSave() {
+        javafx.animation.PauseTransition poll =
+                new javafx.animation.PauseTransition(Duration.millis(100));
+        poll.setOnFinished(event -> {
+            try {
+                Object result = accountWebView.getEngine()
+                        .executeScript("window.__historySaveStatus");
+                if (result instanceof Number status) {
+                    handleDescriptionSaveResult(status.intValue());
+                    return;
+                }
+                if (++savePollAttempts >= 100) {
+                    finishDescriptionSave("Saving the description timed out. Please try again.", true);
+                    return;
+                }
+                pollDescriptionSave();
+            } catch (RuntimeException exception) {
+                finishDescriptionSave("Could not save the description: "
+                        + exception.getMessage(), true);
+            }
+        });
+        poll.play();
+    }
+
+    private void handleDescriptionSaveResult(int status) {
+        if (status == 201) {
+            finishDescriptionSave("Description saved to your history.", false);
+        } else if (status == 401) {
+            finishDescriptionSave(
+                    "Not signed in! Please sign in or create an account to save descriptions.", true);
+            showAccountPage("/login");
+        } else if (status == -1) {
+            Object error = accountWebView.getEngine()
+                    .executeScript("window.__historySaveError");
+            finishDescriptionSave("Could not save the description: " + error, true);
+        } else {
+            Object message = accountWebView.getEngine()
+                    .executeScript("window.__historySaveMessage");
+            finishDescriptionSave("Could not save the description (HTTP " + status + "): "
+                    + message, true);
+        }
+    }
+
+    private void finishDescriptionSave(String message, boolean error) {
+        savingDescription = false;
+        saveDescriptionButton.setDisable(!descriptionAvailable);
+        statusLabel.setText(message);
+        if (error) {
+            showError(message);
+        }
+    }
+
+    private void showError(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Sign in required");
+        alert.setHeaderText("Not signed in!");
+        alert.setContentText(message);
+        alert.show();
+    }
+
+    private String toJavaScriptString(String value) {
+        StringBuilder escaped = new StringBuilder("\"");
+        for (char character : value.toCharArray()) {
+            switch (character) {
+                case '"' -> escaped.append("\\\"");
+                case '\\' -> escaped.append("\\\\");
+                case '\b' -> escaped.append("\\b");
+                case '\f' -> escaped.append("\\f");
+                case '\n' -> escaped.append("\\n");
+                case '\r' -> escaped.append("\\r");
+                case '\t' -> escaped.append("\\t");
+                default -> {
+                    if (character < 0x20 || character == '\u2028' || character == '\u2029') {
+                        escaped.append(String.format(Locale.ROOT, "\\u%04x", (int) character));
+                    } else {
+                        escaped.append(character);
+                    }
+                }
+            }
+        }
+        return escaped.append('"').toString();
     }
 
     @FXML
@@ -104,12 +265,38 @@ public class UIController {
         accountBrowser.setManaged(false);
         accountMenu.setVisible(true);
         accountMenu.setManaged(true);
-        mainContent.setVisible(true);
-        mainContent.setManaged(true);
+        mainScrollPane.setVisible(true);
+        mainScrollPane.setManaged(true);
     }
 
     @FXML
     private void initialize() {
+        accountWebView.getEngine().getLoadWorker().stateProperty().addListener(
+                (observable, oldState, newState) -> {
+                    if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
+                        if (historyPageRequested) {
+                            historyPageRequested = false;
+                            if (accountWebView.getEngine().getLocation()
+                                    .startsWith(ACCOUNT_PAGES_URL + "/login")) {
+                                showError("Please sign in or create an account to view your history.");
+                            }
+                        }
+                        if (savePending) {
+                            startDescriptionSave();
+                        }
+                    } else if (newState == javafx.concurrent.Worker.State.FAILED) {
+                        if (historyPageRequested) {
+                            historyPageRequested = false;
+                            showError("Could not connect to the account service.");
+                        }
+                        if (savePending) {
+                            savePending = false;
+                            finishDescriptionSave("Could not connect to the account service.", true);
+                        }
+                    }
+                });
+        accountWebView.getEngine().load(ACCOUNT_PAGES_URL + "/login");
+
         imageDropArea.setOnDragOver(event -> {
             Dragboard dragboard = event.getDragboard();
             if (dragboard.hasFiles()) {
@@ -164,8 +351,10 @@ public class UIController {
         placeholderLabel.setVisible(false);
         placeholderLabel.setManaged(false);
         captionPreview.setText("Analyzing image...");
+        selectedFileName = file.getName();
         descriptionAvailable = false;
         speakButton.setDisable(true);
+        saveDescriptionButton.setDisable(true);
         statusLabel.setText("Analyzing colors and likely image subjects locally.");
 
         long requestId = ++analysisRequestId;
@@ -209,6 +398,7 @@ public class UIController {
                 captionPreview.setText(result.caption());
                 descriptionAvailable = !result.caption().isBlank();
                 speakButton.setDisable(!descriptionAvailable);
+                saveDescriptionButton.setDisable(!descriptionAvailable || savingDescription);
                 statusLabel.setText(result.status());
             }
         });
