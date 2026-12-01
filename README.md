@@ -26,3 +26,4 @@ Model: [MobileNetV2 ImageNet](https://huggingface.co/onnx-community/mobilenet_v2
 ## JavaFx, and Springboot
 
 Uses Java Version 25, Springboot 4.1.1, maven 3
+Using the H2 database
