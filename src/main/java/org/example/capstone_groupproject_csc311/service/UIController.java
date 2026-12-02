@@ -139,6 +139,8 @@ public class UIController {
     private boolean speaking;
     private volatile boolean stopRequested;
     private volatile Process speechProcess;
+    private String displaySize = "1";
+    private String displayTheme = "light";
 
     @FXML
     private void showLoginPage() {
@@ -394,6 +396,7 @@ public class UIController {
         accountWebView.getEngine().getLoadWorker().stateProperty().addListener(
                 (observable, oldState, newState) -> {
                     if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
+                        applyWebDisplay();
                         refreshSignedInProfile();
                         if (historyPageRequested) {
                             historyPageRequested = false;
@@ -487,6 +490,17 @@ public class UIController {
         root.getStyleClass().addAll("size-" + size, "theme-" + theme);
         PREFERENCES.put("size", size);
         PREFERENCES.put("theme", theme);
+        displaySize = size;
+        displayTheme = theme;
+        applyWebDisplay();
+    }
+
+    /** Lets the account pages in the web view follow the same text size and colors as the app. */
+    private void applyWebDisplay() {
+        if (accountWebView.getEngine().getLoadWorker().getState() == javafx.concurrent.Worker.State.SUCCEEDED) {
+            accountWebView.getEngine().executeScript("document.documentElement.dataset.size='" + displaySize
+                    + "';document.documentElement.dataset.theme='" + displayTheme + "'");
+        }
     }
 
     @FXML

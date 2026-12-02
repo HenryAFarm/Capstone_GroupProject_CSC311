@@ -4,38 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My saved descriptions</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
-<h1>Saved descriptions</h1>
-<p>Signed in as <strong th:text="${username}">user</strong></p>
+<main class="page wide">
+    <h1>My saved descriptions</h1>
+    <p class="muted">Signed in as <strong th:text="${username}">user</strong>. Newest first.</p>
 
-<p th:if="${#lists.isEmpty(descriptions)}">
-    No saved descriptions yet. Describe an image in the app and save it to see it here.
-</p>
+    <p class="banner" th:if="${#lists.isEmpty(descriptions)}">
+        No saved descriptions yet. Describe a photo in the app and choose "Save to my history".
+    </p>
 
-<table th:unless="${#lists.isEmpty(descriptions)}" border="1" cellpadding="6">
-    <thead>
-    <tr>
-        <th>Saved</th>
-        <th>Image</th>
-        <th>Description</th>
-        <th></th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr th:each="item : ${descriptions}">
-        <td th:text="${#temporals.format(item.createdAt(), 'yyyy-MM-dd HH:mm', T(java.time.ZoneId).systemDefault())}">time</td>
-        <td th:text="${item.fileName()}">file</td>
-        <td th:text="${item.description()}">description</td>
-        <td>
+    <ol class="list" th:unless="${#lists.isEmpty(descriptions)}">
+        <li class="item" th:each="item : ${descriptions}">
+            <h2 th:text="${item.fileName()}">file</h2>
+            <p class="muted" th:text="${'Saved ' + #temporals.format(item.createdAt(), 'yyyy-MM-dd HH:mm', T(java.time.ZoneId).systemDefault())}">Saved time</p>
+            <p th:text="${item.description()}">description</p>
             <form th:action="@{/history/{id}/delete(id=${item.id()})}" method="post">
-                <button type="submit">Delete</button>
+                <button type="submit" th:attr="aria-label='Delete description of ' + ${item.fileName()}">Delete</button>
             </form>
-        </td>
-    </tr>
-    </tbody>
-</table>
+        </li>
+    </ol>
 
-<p><a th:href="@{/}">Back</a></p>
+    <p><a class="btn" th:href="@{/profile}">Back to my account</a></p>
+</main>
 </body>
 </html>

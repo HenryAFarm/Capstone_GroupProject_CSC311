@@ -4,36 +4,51 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sign in</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
-<h1>Sign in</h1>
+<main class="page">
+    <h1>Sign in</h1>
 
-<p th:if="${param.registered != null}" role="status">
-    Account created. Please sign in.
-</p>
-<p th:if="${param.error != null}" role="alert">
-    Wrong username or password.
-</p>
-<p th:if="${param.logout != null}" role="status">
-    You have signed out.
-</p>
+    <nav class="tabs" aria-label="Choose what to do">
+        <a class="btn on" th:href="@{/login}" aria-current="page">Sign in</a>
+        <a class="btn" th:href="@{/register}">Create account</a>
+    </nav>
 
-<form th:action="@{/login}" method="post">
-    <p>
-        <label for="username">Username</label>
-        <input id="username" name="username" type="text"
-               required autocomplete="username">
+    <p class="banner" th:if="${param.registered != null}" role="status">
+        Account created. Please sign in.
     </p>
-    <p>
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password"
-               required autocomplete="current-password">
+    <p class="banner" th:if="${param.error != null}" role="alert">
+        Wrong username or password. Check them and try again.
     </p>
-    <button type="submit">Sign in</button>
-</form>
+    <p class="banner" th:if="${param.logout != null}" role="status">
+        You have signed out.
+    </p>
 
-<p><a th:href="@{/register}">Register</a></p>
+    <form class="card" th:action="@{/login}" method="post">
+        <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text"
+                   required autocomplete="username">
+        </div>
+        <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password"
+                   required autocomplete="current-password">
+            <div class="check">
+                <input id="show-password" type="checkbox">
+                <label for="show-password">Show password</label>
+            </div>
+        </div>
+        <button class="primary" type="submit">Sign in</button>
+    </form>
+</main>
 
-
+<script>
+    const showPassword = document.getElementById("show-password");
+    showPassword.addEventListener("change", () => {
+        document.getElementById("password").type = showPassword.checked ? "text" : "password";
+    });
+</script>
 </body>
 </html>

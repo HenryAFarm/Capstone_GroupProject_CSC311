@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Image describer</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
-<h1>Image describer</h1>
+<main class="page">
+    <h1>You are signed in</h1>
+    <p>Use the <strong>Back to describe a photo</strong> button at the top of the window to return to the app.</p>
+    <p><a class="btn" th:href="@{/history}">My saved descriptions</a></p>
 
-<p>You are signed in.</p>
-<p><a th:href="@{/history}">My saved descriptions</a></p>
-
-<form th:action="@{/logout}" method="post">
-    <button type="submit">Sign out</button>
-</form>
+    <form th:action="@{/logout}" method="post">
+        <button type="submit">Sign out</button>
+    </form>
+</main>
 </body>
 </html>
