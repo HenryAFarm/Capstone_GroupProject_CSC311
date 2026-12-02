@@ -3,7 +3,7 @@
 Purpose: To describe any image into text, giving you a description of said image. Allowing for some to read or hear, how this is described in text.
 
 ## Teammates who contributed
-Henry Arevalo, Sheraz Rahim, Patrick Hickey, Michael Hickey
+Henry Arevalo, Sheraz Rahim, Patrick Hickey, Michael Hickey, and Paul Quigley
 
 
 

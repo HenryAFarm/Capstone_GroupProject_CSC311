@@ -40,8 +40,6 @@ public class ImageDescriberFxApplication extends Application {
         }
 
         ImageView splashImage = new ImageView(new Image(splashImageUrl.toExternalForm()));
-        splashImage.setFitWidth(760);
-        splashImage.setFitHeight(520);
         splashImage.setPreserveRatio(true);
 
         Label title = new Label("Image describer");
@@ -49,16 +47,20 @@ public class ImageDescriberFxApplication extends Application {
 
         VBox splashContent = new VBox(12, splashImage, title);
         splashContent.setAlignment(javafx.geometry.Pos.CENTER);
+        Scene splashScene = new Scene(splashContent, 800, 600);
+        splashImage.fitWidthProperty().bind(splashScene.widthProperty().multiply(0.8));
+        splashImage.fitHeightProperty().bind(splashScene.heightProperty().multiply(0.65));
 
-        stage.setScene(new Scene(splashContent, WINDOW_WIDTH, WINDOW_HEIGHT));
+        stage.setScene(splashScene);
         stage.setTitle("Image describer");
-        stage.setMaximized(true);
+        stage.centerOnScreen();
         stage.show();
 
         PauseTransition splashDuration = new PauseTransition(Duration.seconds(2.5));
         splashDuration.setOnFinished(event -> {
             event.consume();
             stage.setScene(mainScene);
+            stage.setMaximized(true);
         });
         splashDuration.play();
     }
