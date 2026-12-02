@@ -5,11 +5,15 @@ import javafx.concurrent.Task;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.Dragboard;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -26,6 +30,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -88,6 +93,21 @@ public class UIController {
     @FXML
     private Label welcomeLabel;
 
+    @FXML
+    private Button detailsButton;
+
+    @FXML
+    private CheckBox autoReadCheck;
+
+    @FXML
+    private VBox detailsBox;
+
+    @FXML
+    private Label detailLabel;
+
+    @FXML
+    private Label saveHintLabel;
+
     private final ImageCaptioner imageCaptioner = new ImageCaptioner();
     private final LocalImageClassifier imageClassifier = new LocalImageClassifier();
     private final ExecutorService analysisExecutor = Executors.newSingleThreadExecutor(task -> {
@@ -113,6 +133,12 @@ public class UIController {
     private int profileCheckAttempts;
     private long profileCheckId;
     private String currentUsername;
+    private String summaryText = "";
+    private String fullText = "";
+    private boolean detailsShown;
+    private boolean speaking;
+    private volatile boolean stopRequested;
+    private volatile Process speechProcess;
 
     @FXML
     private void showLoginPage() {
@@ -291,6 +317,9 @@ public class UIController {
         if (signedIn) {
             welcomeLabel.setText("Signed in as " + currentUsername);
         }
+        saveHintLabel.setText(signedIn
+                ? "Saved descriptions are kept in your history."
+                : "You are not signed in. Sign in to save descriptions.");
     }
 
     private void handleDescriptionSaveResult(int status) {
@@ -361,6 +390,7 @@ public class UIController {
     @FXML
     private void initialize() {
         initializeDisplayOptions();
+        installShortcuts();
         accountWebView.getEngine().getLoadWorker().stateProperty().addListener(
                 (observable, oldState, newState) -> {
                     if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
@@ -420,6 +450,29 @@ public class UIController {
         applyDisplayOptions();
     }
 
+    private void installShortcuts() {
+        root.sceneProperty().addListener((observable, oldScene, scene) -> {
+            if (scene == null) {
+                return;
+            }
+            scene.getAccelerators().put(
+                    new KeyCodeCombination(KeyCode.O, KeyCombination.CONTROL_DOWN),
+                    () -> {
+                        if (mainView.isVisible()) {
+                            chooseImage();
+                        }
+                    });
+            scene.getAccelerators().put(
+                    new KeyCodeCombination(KeyCode.R, KeyCombination.CONTROL_DOWN),
+                    () -> {
+                        if (mainView.isVisible() && !speaking && !speakButton.isDisabled()) {
+                            speakDescription();
+                        }
+                    });
+            scene.getAccelerators().put(new KeyCodeCombination(KeyCode.ESCAPE), this::stopSpeaking);
+        });
+    }
+
     private void selectByUserData(ToggleGroup group, String value) {
         group.getToggles().stream()
                 .filter(toggle -> value.equals(toggle.getUserData()))
@@ -475,6 +528,8 @@ public class UIController {
         placeholderLabel.setManaged(false);
         captionPreview.setText("Analyzing image...");
         selectedFileName = file.getName();
+        stopSpeaking();
+        setDetailsShown(false);
         descriptionAvailable = false;
         speakButton.setDisable(true);
         saveDescriptionButton.setDisable(true);
@@ -518,11 +573,14 @@ public class UIController {
         task.setOnSucceeded(event -> {
             if (requestId == analysisRequestId) {
                 CaptionResult result = task.getValue();
-                captionPreview.setText(result.caption());
+                showDescription(result.caption());
                 descriptionAvailable = !result.caption().isBlank();
                 speakButton.setDisable(!descriptionAvailable);
                 saveDescriptionButton.setDisable(!descriptionAvailable || savingDescription);
                 statusLabel.setText(result.status());
+                if (descriptionAvailable && autoReadCheck.isSelected()) {
+                    speakDescription();
+                }
             }
         });
         task.setOnFailed(event -> {
@@ -539,16 +597,46 @@ public class UIController {
         return true;
     }
 
+    /** Shows a short summary first; the remaining sentences wait behind "Show more detail". */
+    private void showDescription(String caption) {
+        List<String> summary = new ArrayList<>();
+        List<String> extra = new ArrayList<>();
+        for (String sentence : caption.strip().split("(?<=\\.)\\s+")) {
+            (summary.isEmpty() || sentence.startsWith("The scene may include") ? summary : extra).add(sentence);
+        }
+        summaryText = String.join(" ", summary);
+        fullText = caption.strip();
+        captionPreview.setText(summaryText);
+        detailLabel.setText(String.join("\n", extra)
+                + "\n\nThis is a guess from colors and a small recognition model. It can be wrong.");
+    }
+
+    @FXML
+    private void toggleDetails() {
+        setDetailsShown(!detailsShown);
+    }
+
+    private void setDetailsShown(boolean shown) {
+        detailsShown = shown;
+        setShown(detailsBox, shown);
+        detailsButton.setText(shown ? "Hide detail" : "Show more detail");
+    }
+
     @FXML
     private void speakDescription() {
-        String description = captionPreview.getText().trim();
+        if (speaking) {
+            stopSpeaking();
+            return;
+        }
+        String description = (detailsShown ? fullText : summaryText).trim();
         if (description.isEmpty()) {
             return;
         }
 
-        speakButton.setDisable(true);
-        speakButton.setText("Speaking...");
-        statusLabel.setText("Reading the description aloud.");
+        speaking = true;
+        stopRequested = false;
+        speakButton.setText("Stop reading");
+        statusLabel.setText("Reading the description aloud...");
 
         Task<Void> task = new Task<>() {
             @Override
@@ -557,23 +645,31 @@ public class UIController {
                 return null;
             }
         };
-        task.setOnSucceeded(event -> {
-            speakButton.setText("Read Aloud");
-            speakButton.setDisable(!descriptionAvailable);
-            if (descriptionAvailable) {
-                statusLabel.setText("Finished reading the description aloud.");
-            }
-        });
+        task.setOnSucceeded(event -> finishSpeaking("Finished reading the description aloud."));
         task.setOnFailed(event -> {
             Throwable failure = task.getException();
-            speakButton.setText("Read Aloud");
-            speakButton.setDisable(!descriptionAvailable);
-            if (descriptionAvailable) {
-                statusLabel.setText("Text-to-speech failed: "
-                        + (failure == null ? "Unknown speech error." : failure.getMessage()));
-            }
+            finishSpeaking("Text-to-speech failed: "
+                    + (failure == null ? "Unknown speech error." : failure.getMessage()));
         });
         speechExecutor.submit(task);
+    }
+
+    private void stopSpeaking() {
+        Process process = speechProcess;
+        if (speaking && process != null) {
+            stopRequested = true;
+            process.destroy();
+        }
+    }
+
+    private void finishSpeaking(String message) {
+        speaking = false;
+        speechProcess = null;
+        speakButton.setText("Read aloud");
+        speakButton.setDisable(!descriptionAvailable);
+        if (descriptionAvailable) {
+            statusLabel.setText(stopRequested ? "Stopped reading." : message);
+        }
     }
 
     private void speakWithWindowsSpeech(String text) throws IOException, InterruptedException {
@@ -586,6 +682,7 @@ public class UIController {
                 "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
                 .redirectErrorStream(true)
                 .start();
+        speechProcess = process;
 
         try (OutputStreamWriter writer =
                      new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8)) {
