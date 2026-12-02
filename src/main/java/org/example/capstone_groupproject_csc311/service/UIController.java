@@ -2,16 +2,17 @@ package org.example.capstone_groupproject_csc311.service;
 
 import javafx.fxml.FXML;
 import javafx.concurrent.Task;
+import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.Hyperlink;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TextArea;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
@@ -30,24 +31,35 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.prefs.Preferences;
 
 public class UIController {
     private static final String ACCOUNT_PAGES_URL = "http://localhost:8080";
-    private static final double MAX_PREVIEW_WIDTH = 640.0;
-    private static final double MAX_PREVIEW_HEIGHT = 350.0;
+    private static final Preferences PREFERENCES = Preferences.userNodeForPackage(UIController.class);
+    private static final double MAX_PREVIEW_WIDTH = 360.0;
+    private static final double MAX_PREVIEW_HEIGHT = 220.0;
     private static final double DROP_AREA_PADDING = 28.0;
 
     @FXML
-    private ScrollPane mainScrollPane;
+    private StackPane root;
 
     @FXML
-    private VBox welcomePanel;
+    private BorderPane mainView;
 
     @FXML
     private VBox accountBrowser;
 
     @FXML
-    private VBox accountMenu;
+    private HBox signedOutBox;
+
+    @FXML
+    private HBox signedInBox;
+
+    @FXML
+    private ToggleGroup sizeGroup;
+
+    @FXML
+    private ToggleGroup themeGroup;
 
     @FXML
     private WebView accountWebView;
@@ -65,7 +77,7 @@ public class UIController {
     private Label statusLabel;
 
     @FXML
-    private TextArea captionPreview;
+    private Label captionPreview;
 
     @FXML
     private Button speakButton;
@@ -75,9 +87,6 @@ public class UIController {
 
     @FXML
     private Label welcomeLabel;
-
-    @FXML
-    private Hyperlink profileLink;
 
     private final ImageCaptioner imageCaptioner = new ImageCaptioner();
     private final LocalImageClassifier imageClassifier = new LocalImageClassifier();
@@ -132,14 +141,13 @@ public class UIController {
     }
 
     private void showAccountBrowser() {
-        mainScrollPane.setVisible(false);
-        mainScrollPane.setManaged(false);
-        welcomePanel.setVisible(false);
-        welcomePanel.setManaged(false);
-        accountMenu.setVisible(false);
-        accountMenu.setManaged(false);
-        accountBrowser.setVisible(true);
-        accountBrowser.setManaged(true);
+        setShown(mainView, false);
+        setShown(accountBrowser, true);
+    }
+
+    private static void setShown(Node node, boolean shown) {
+        node.setVisible(shown);
+        node.setManaged(shown);
     }
 
     @FXML
@@ -277,12 +285,11 @@ public class UIController {
 
     private void setSignedInProfile(String username) {
         currentUsername = username == null || username.isBlank() ? null : username;
-        if (currentUsername == null) {
-            welcomeLabel.setText("Welcome Back User!");
-            profileLink.setText("Create profile");
-        } else {
-            welcomeLabel.setText("Welcome Back " + currentUsername + "!");
-            profileLink.setText("Profile");
+        boolean signedIn = currentUsername != null;
+        setShown(signedInBox, signedIn);
+        setShown(signedOutBox, !signedIn);
+        if (signedIn) {
+            welcomeLabel.setText("Signed in as " + currentUsername);
         }
     }
 
@@ -347,18 +354,13 @@ public class UIController {
 
     @FXML
     private void returnToMainView() {
-        accountBrowser.setVisible(false);
-        accountBrowser.setManaged(false);
-        accountMenu.setVisible(true);
-        accountMenu.setManaged(true);
-        mainScrollPane.setVisible(true);
-        mainScrollPane.setManaged(true);
-        welcomePanel.setVisible(true);
-        welcomePanel.setManaged(true);
+        setShown(accountBrowser, false);
+        setShown(mainView, true);
     }
 
     @FXML
     private void initialize() {
+        initializeDisplayOptions();
         accountWebView.getEngine().getLoadWorker().stateProperty().addListener(
                 (observable, oldState, newState) -> {
                     if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
@@ -403,6 +405,37 @@ public class UIController {
         });
     }
 
+    private void initializeDisplayOptions() {
+        selectByUserData(sizeGroup, PREFERENCES.get("size", "1"));
+        selectByUserData(themeGroup, PREFERENCES.get("theme", "light"));
+        for (ToggleGroup group : List.of(sizeGroup, themeGroup)) {
+            group.selectedToggleProperty().addListener((observable, previous, current) -> {
+                if (current == null && previous != null) {
+                    group.selectToggle(previous);
+                } else {
+                    applyDisplayOptions();
+                }
+            });
+        }
+        applyDisplayOptions();
+    }
+
+    private void selectByUserData(ToggleGroup group, String value) {
+        group.getToggles().stream()
+                .filter(toggle -> value.equals(toggle.getUserData()))
+                .findFirst()
+                .ifPresent(group::selectToggle);
+    }
+
+    private void applyDisplayOptions() {
+        String size = String.valueOf(sizeGroup.getSelectedToggle().getUserData());
+        String theme = String.valueOf(themeGroup.getSelectedToggle().getUserData());
+        root.getStyleClass().removeIf(name -> name.startsWith("size-") || name.startsWith("theme-"));
+        root.getStyleClass().addAll("size-" + size, "theme-" + theme);
+        PREFERENCES.put("size", size);
+        PREFERENCES.put("theme", theme);
+    }
+
     @FXML
     private void chooseImage() {
         FileChooser fileChooser = new FileChooser();
@@ -426,6 +459,7 @@ public class UIController {
         }
 
         imagePreview.setImage(image);
+        imagePreview.setAccessibleText("Chosen photo: " + file.getName());
         double scale = Math.min(MAX_PREVIEW_WIDTH / image.getWidth(),
                 MAX_PREVIEW_HEIGHT / image.getHeight());
         double previewWidth = image.getWidth() * scale;
