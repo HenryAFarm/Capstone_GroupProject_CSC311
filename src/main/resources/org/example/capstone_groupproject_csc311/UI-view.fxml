@@ -28,6 +28,7 @@
     </StackPane>
 
     <Button text="Choose Image..." onAction="#chooseImage"/>
+    <Button fx:id="speakButton" text="Read description aloud" onAction="#speakCaption" disable="true"/>
     <Label fx:id="statusLabel" text="No image selected." wrapText="true"/>
     <Label text="Generated description" style="-fx-font-weight: bold; -fx-underline: true;"/>
     <TextArea fx:id="captionPreview" text="The generated description will appear here."

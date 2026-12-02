@@ -1,6 +1,8 @@
 package org.example.capstone_groupproject_csc311;
 
+import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.image.Image;
@@ -31,7 +33,11 @@ public class UIController {
     @FXML
     private TextArea captionPreview;
 
+    @FXML
+    private Button speakButton;
+
     private final ImageCaptioner imageCaptioner = new ImageCaptioner();
+    private final TextToSpeechService textToSpeechService = new TextToSpeechService();
 
     @FXML
     private void initialize() {
@@ -76,7 +82,9 @@ public class UIController {
 
         try {
             captionPreview.setText(imageCaptioner.generateCaption(image));
+            speakButton.setDisable(false);
         } catch (IllegalArgumentException exception) {
+            speakButton.setDisable(true);
             statusLabel.setText(exception.getMessage());
             return false;
         }
@@ -86,6 +94,32 @@ public class UIController {
         placeholderLabel.setManaged(false);
         statusLabel.setText("Selected: " + file.getName());
         return true;
+    }
+
+    @FXML
+    private void speakCaption() {
+        String caption = captionPreview.getText();
+        if (caption == null || caption.isBlank()) {
+            statusLabel.setText("Select an image before reading a description.");
+            return;
+        }
+
+        speakButton.setDisable(true);
+        statusLabel.setText("Reading description aloud...");
+        new Thread(() -> {
+            try {
+                textToSpeechService.speak(caption);
+                Platform.runLater(() -> {
+                    statusLabel.setText("Description finished.");
+                    speakButton.setDisable(false);
+                });
+            } catch (RuntimeException exception) {
+                Platform.runLater(() -> {
+                    statusLabel.setText("Text-to-speech could not run: " + exception.getMessage());
+                    speakButton.setDisable(false);
+                });
+            }
+        }, "description-speech").start();
     }
 
 }
