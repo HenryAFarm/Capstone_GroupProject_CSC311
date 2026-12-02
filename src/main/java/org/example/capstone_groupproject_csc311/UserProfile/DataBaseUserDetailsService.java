@@ -7,10 +7,10 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 @Service
-public class DatabaseUserDetailsService implements UserDetailsService {
+public class DataBaseUserDetailsService implements UserDetailsService {
     private final ProfileService profileService;
 
-    public DatabaseUserDetailsService(ProfileService profileService) {
+    public DataBaseUserDetailsService(ProfileService profileService) {
         this.profileService = profileService;
     }
 
