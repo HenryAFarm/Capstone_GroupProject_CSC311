@@ -71,7 +71,7 @@
                         <Insets bottom="24.0" left="24.0" right="24.0" top="20.0"/>
                     </padding>
                     <VBox maxWidth="860.0" spacing="16.0">
-                        <Label text="Describe a photo" styleClass="page-title"/>
+                        <Label text="Describe an image" styleClass="page-title"/>
 
                         <VBox styleClass="card" spacing="12.0">
                             <HBox alignment="CENTER_LEFT" spacing="10.0">
@@ -100,9 +100,9 @@
                                 <Label text="2" styleClass="step-badge"/>
                                 <Label text="Listen to the description" styleClass="step-title"/>
                             </HBox>
-                            <Label fx:id="statusLabel" text="No photo chosen yet." wrapText="true"
+                            <Label fx:id="statusLabel" text="No image chosen yet." wrapText="true"
                                    maxWidth="Infinity" styleClass="status-label"/>
-                            <Label fx:id="captionPreview" text="Choose a photo to hear a description."
+                            <Label fx:id="captionPreview" text="Choose an image to hear a description."
                                    wrapText="true" maxWidth="Infinity" focusTraversable="true"
                                    styleClass="summary"/>
                             <FlowPane hgap="12.0" vgap="12.0">

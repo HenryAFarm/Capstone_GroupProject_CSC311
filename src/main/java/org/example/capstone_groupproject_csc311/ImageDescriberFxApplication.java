@@ -34,7 +34,7 @@ public class ImageDescriberFxApplication extends Application {
         stage.setOnHidden(event -> controller.close());
 
         URL splashImageUrl = ImageDescriberFxApplication.class.getResource(
-                "/images_/Screenshot 2026-10-22 105826.png");
+                "/images_/Designer.png");
         if (splashImageUrl == null) {
             throw new IOException("Splash screen image was not found in the images_ resources folder.");
         }
@@ -43,7 +43,7 @@ public class ImageDescriberFxApplication extends Application {
         splashImage.setPreserveRatio(true);
 
         Label title = new Label("Image describer");
-        title.setStyle("-fx-font-size: 24px; -fx-font-weight: bold;");
+        title.setStyle("-fx-font-size: 32px; -fx-font-weight: bold; -fx-font-style: italic;");
 
         VBox splashContent = new VBox(12, splashImage, title);
         splashContent.setAlignment(javafx.geometry.Pos.CENTER);
