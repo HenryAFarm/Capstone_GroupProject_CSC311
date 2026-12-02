@@ -1,4 +1,4 @@
-package org.example.capstone_groupproject_csc311;
+package org.example.capstone_groupproject_csc311.service;
 
 import javafx.application.Platform;
 import javafx.fxml.FXML;
@@ -17,6 +17,8 @@ public class HelloController {
     private Button speakButton;
 
     private final TextToSpeechService textToSpeechService = new TextToSpeechService();
+
+    //Testing the Text To Speech Tool, initial start!
 
     @FXML
     private void speakText() {

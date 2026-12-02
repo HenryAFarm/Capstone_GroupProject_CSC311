@@ -1,4 +1,4 @@
-package org.example.capstone_groupproject_csc311;
+package org.example.capstone_groupproject_csc311.service;
 
 import java.io.IOException;
 import java.io.OutputStream;
