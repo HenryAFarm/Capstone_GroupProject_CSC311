@@ -134,3 +134,81 @@
 .secondary-button:disabled {
     -fx-opacity: 0.55;
 }
+
+/* Night Mode 8 */
+.app-root.night-mode {
+    -fx-background-color: linear-gradient(to bottom right, #101827, #172554);
+}
+
+.night-mode .content-card {
+    -fx-background-color: #1e293b;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 28, 0.18, 0, 10);
+}
+
+.night-mode .account-browser {
+    -fx-background-color: #1e293b;
+}
+
+.night-mode .title {
+    -fx-text-fill: #f8fafc;
+}
+
+.night-mode .subtitle {
+    -fx-text-fill: #cbd5e1;
+}
+
+.night-mode .drop-area {
+    -fx-background-color: linear-gradient(to bottom, #263449, #1e293b);
+    -fx-border-color: #60a5fa;
+}
+
+.night-mode .drop-area.image-loaded {
+    -fx-background-color: #1e293b;
+    -fx-border-color: #60a5fa;
+}
+
+.night-mode .placeholder {
+    -fx-text-fill: #bfdbfe;
+}
+
+.night-mode .status-label {
+    -fx-background-color: #334155;
+    -fx-text-fill: #e2e8f0;
+}
+
+.night-mode .section-title {
+    -fx-text-fill: #e2e8f0;
+}
+
+.night-mode .caption-area {
+    -fx-background-color: #263449;
+    -fx-border-color: #475569;
+    -fx-text-fill: #f8fafc;
+}
+
+.night-mode .caption-area .content {
+    -fx-background-color: #263449;
+}
+
+.night-mode .secondary-button {
+    -fx-background-color: #334b70;
+    -fx-text-fill: #bfdbfe;
+}
+
+.night-mode .secondary-button:hover {
+    -fx-background-color: #45658f;
+}
+
+.night-mode .account-icon-button {
+    -fx-background-color: #263449;
+    -fx-border-color: #60a5fa;
+    -fx-text-fill: #bfdbfe;
+}
+
+.night-mode .account-icon-button:hover {
+    -fx-background-color: #334b70;
+}
+
+.night-mode .account-link {
+    -fx-text-fill: #93c5fd;
+}

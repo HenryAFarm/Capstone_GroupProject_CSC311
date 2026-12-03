@@ -36,6 +36,12 @@ public class UIController {
     private VBox mainContent;
 
     @FXML
+    private StackPane rootPane;
+
+    @FXML
+    private Button themeToggleButton;
+
+    @FXML
     private VBox accountBrowser;
 
     @FXML
@@ -77,6 +83,19 @@ public class UIController {
     private Future<?> activeAnalysis;
     private long analysisRequestId;
     private boolean descriptionAvailable;
+// the theme switch
+    @FXML
+    private void toggleTheme() {
+        boolean nightMode = rootPane.getStyleClass().contains("night-mode");
+
+        if (nightMode) {
+            rootPane.getStyleClass().remove("night-mode");
+            themeToggleButton.setText("Night Mode");
+        } else {
+            rootPane.getStyleClass().add("night-mode");
+            themeToggleButton.setText("Day Mode");
+        }
+    }
 
     @FXML
     private void showLoginPage() {

@@ -11,7 +11,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.web.WebView?>
 
-<StackPane stylesheets="@style.css" styleClass="app-root"
+<StackPane fx:id="rootPane" stylesheets="@style.css" styleClass="app-root"
            xmlns:fx="http://javafx.com/fxml"
            fx:controller="org.example.capstone_groupproject_csc311.service.UIController"
            prefHeight="600.0" prefWidth="800.0">
@@ -60,12 +60,16 @@
         <WebView fx:id="accountWebView" VBox.vgrow="ALWAYS"/>
     </VBox>
 
-    <VBox fx:id="accountMenu" alignment="TOP_RIGHT" spacing="2.0"
-          maxWidth="150.0" maxHeight="70.0" pickOnBounds="false"
+    <VBox fx:id="accountMenu" alignment="TOP_RIGHT" spacing="5.0"
+          maxWidth="150.0" maxHeight="110.0" pickOnBounds="false"
           StackPane.alignment="TOP_RIGHT" styleClass="account-menu">
         <padding>
             <Insets right="12.0" top="10.0"/>
         </padding>
+        <Button fx:id="themeToggleButton" text="Night Mode"
+                onAction="#toggleTheme"
+                styleClass="secondary-button"/>
+
         <Button text="?" onAction="#showLoginPage" styleClass="account-icon-button"/>
         <Hyperlink text="Create profile" onAction="#showRegistrationPage"
                    styleClass="account-link"/>
