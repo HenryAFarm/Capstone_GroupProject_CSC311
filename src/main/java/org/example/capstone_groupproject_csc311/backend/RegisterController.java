@@ -32,9 +32,8 @@ public class RegisterController {
             return showError(model, "Username must be at least 3 characters long.",
                     normalizedUsername);
         }
-        if (password == null || password.length() < 6) {
-            return showError(model, "Password must be at least 6 characters long.",
-                    normalizedUsername);
+        if (!PasswordRequirements.isValid(password)) {
+            return showError(model, PasswordRequirements.ERROR_MESSAGE, normalizedUsername);
         }
         if (!userService.register(normalizedUsername, password)) {
             return showError(model, "That username is already taken.",

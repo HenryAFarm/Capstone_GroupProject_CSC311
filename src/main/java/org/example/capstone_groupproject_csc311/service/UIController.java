@@ -2,20 +2,27 @@ package org.example.capstone_groupproject_csc311.service;
 
 import javafx.fxml.FXML;
 import javafx.concurrent.Task;
+import javafx.scene.Node;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.Dragboard;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.input.TransferMode;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.scene.web.WebView;
-import javafx.application.Platform;
-import netscape.javascript.JSObject;
+import javafx.util.Duration;
 
 import java.io.File;
 import java.io.IOException;
@@ -23,32 +30,41 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-
+import java.util.prefs.Preferences;
 
 public class UIController {
     private static final String ACCOUNT_PAGES_URL = "http://localhost:8080";
-    private static final double MAX_PREVIEW_WIDTH = 660.0;
-    private static final double MAX_PREVIEW_HEIGHT = 285.0;
+    private static final Preferences PREFERENCES = Preferences.userNodeForPackage(UIController.class);
+    private static final double MAX_PREVIEW_WIDTH = 360.0;
+    private static final double MAX_PREVIEW_HEIGHT = 220.0;
     private static final double DROP_AREA_PADDING = 28.0;
 
     @FXML
-    private VBox mainContent;
+    private StackPane root;
 
     @FXML
-    private StackPane rootPane;
-
-    @FXML
-    private Button themeToggleButton;
+    private BorderPane mainView;
 
     @FXML
     private VBox accountBrowser;
 
     @FXML
-    private VBox accountMenu;
+    private HBox signedOutBox;
+
+    @FXML
+    private HBox signedInBox;
+
+    @FXML
+    private ToggleGroup sizeGroup;
+
+    @FXML
+    private ToggleGroup themeGroup;
 
     @FXML
     private WebView accountWebView;
@@ -66,10 +82,31 @@ public class UIController {
     private Label statusLabel;
 
     @FXML
-    private TextArea captionPreview;
+    private Label captionPreview;
 
     @FXML
     private Button speakButton;
+
+    @FXML
+    private Button saveDescriptionButton;
+
+    @FXML
+    private Label welcomeLabel;
+
+    @FXML
+    private Button detailsButton;
+
+    @FXML
+    private CheckBox autoReadCheck;
+
+    @FXML
+    private VBox detailsBox;
+
+    @FXML
+    private Label detailLabel;
+
+    @FXML
+    private Label saveHintLabel;
 
     private final ImageCaptioner imageCaptioner = new ImageCaptioner();
     private final LocalImageClassifier imageClassifier = new LocalImageClassifier();
@@ -86,31 +123,24 @@ public class UIController {
     private Future<?> activeAnalysis;
     private long analysisRequestId;
     private boolean descriptionAvailable;
-    private boolean nightMode = false;
-// the theme switch
-    @FXML
-    private void toggleTheme() {
-        updateTheme(!nightMode);
-    }
-
-    private void updateTheme(boolean enabled) {
-        nightMode = enabled;
-
-        if (nightMode) {
-            if (!rootPane.getStyleClass().contains("night-mode")) {
-                rootPane.getStyleClass().add("night-mode");
-            }
-            themeToggleButton.setText("Day Mode");
-        } else {
-            rootPane.getStyleClass().remove("night-mode");
-            themeToggleButton.setText("Night Mode");
-        }
-
-        accountWebView.getEngine().executeScript(
-                "if (typeof applyThemeFromJava === 'function') { "
-                        + "applyThemeFromJava(" + nightMode + "); }"
-        );
-    }
+    private boolean historyPageRequested;
+    private boolean savePending;
+    private boolean savingDescription;
+    private String selectedFileName;
+    private String pendingFileName;
+    private String pendingDescription;
+    private int savePollAttempts;
+    private int profileCheckAttempts;
+    private long profileCheckId;
+    private String currentUsername;
+    private String summaryText = "";
+    private String fullText = "";
+    private boolean detailsShown;
+    private boolean speaking;
+    private volatile boolean stopRequested;
+    private volatile Process speechProcess;
+    private String displaySize = "1";
+    private String displayTheme = "light";
 
     @FXML
     private void showLoginPage() {
@@ -122,45 +152,274 @@ public class UIController {
         showAccountPage("/register");
     }
 
+    @FXML
+    private void openProfileOrRegistration() {
+        showAccountPage(currentUsername == null ? "/register" : "/profile");
+    }
+
+    @FXML
+    private void showHistoryPage() {
+        historyPageRequested = true;
+        showAccountPage("/history");
+    }
+
     private void showAccountPage(String path) {
         accountWebView.getEngine().load(ACCOUNT_PAGES_URL + path);
-        mainContent.setVisible(false);
-        mainContent.setManaged(false);
-        accountMenu.setVisible(false);
-        accountMenu.setManaged(false);
-        accountBrowser.setVisible(true);
-        accountBrowser.setManaged(true);
+        showAccountBrowser();
+    }
+
+    private void showAccountBrowser() {
+        setShown(mainView, false);
+        setShown(accountBrowser, true);
+    }
+
+    private static void setShown(Node node, boolean shown) {
+        node.setVisible(shown);
+        node.setManaged(shown);
+    }
+
+    @FXML
+    private void saveDescription() {
+        String description = captionPreview.getText().strip();
+        if (savingDescription || !descriptionAvailable
+                || description.isEmpty() || selectedFileName == null) {
+            return;
+        }
+
+        pendingFileName = selectedFileName;
+        pendingDescription = description;
+        savingDescription = true;
+        savePending = true;
+        saveDescriptionButton.setDisable(true);
+        statusLabel.setText("Saving description to your history...");
+        if (accountWebView.getEngine().getLoadWorker().getState()
+                == javafx.concurrent.Worker.State.SUCCEEDED) {
+            startDescriptionSave();
+        }
+    }
+
+    private void startDescriptionSave() {
+        savePending = false;
+        savePollAttempts = 0;
+        String fileName = toJavaScriptString(pendingFileName);
+        String description = toJavaScriptString(pendingDescription);
+        String script = "window.__historySaveStatus = null;"
+                + "window.__historySaveMessage = '';"
+                + "window.__historySaveError = '';"
+                + "(async function() {"
+                + "try {"
+                + "const csrfResponse = await fetch('/api/descriptions/csrf');"
+                + "if (!csrfResponse.ok) { window.__historySaveStatus = csrfResponse.status; return; }"
+                + "const csrf = await csrfResponse.json();"
+                + "const response = await fetch('/api/descriptions', {"
+                + "method: 'POST', credentials: 'same-origin',"
+                + "headers: {'Content-Type': 'application/json', [csrf.headerName]: csrf.token},"
+                + "body: JSON.stringify({fileName: " + fileName
+                + ", description: " + description + "})"
+                + "});"
+                + "window.__historySaveMessage = await response.text();"
+                + "window.__historySaveStatus = response.status;"
+                + "} catch (error) {"
+                + "window.__historySaveStatus = -1;"
+                + "window.__historySaveError = String(error);"
+                + "}"
+                + "})();";
+        try {
+            accountWebView.getEngine().executeScript(script);
+            pollDescriptionSave();
+        } catch (RuntimeException exception) {
+            finishDescriptionSave("Could not save the description: " + exception.getMessage(), true);
+        }
+    }
+
+    private void pollDescriptionSave() {
+        javafx.animation.PauseTransition poll =
+                new javafx.animation.PauseTransition(Duration.millis(100));
+        poll.setOnFinished(event -> {
+            try {
+                Object result = accountWebView.getEngine()
+                        .executeScript("window.__historySaveStatus");
+                if (result instanceof Number status) {
+                    handleDescriptionSaveResult(status.intValue());
+                    return;
+                }
+                if (++savePollAttempts >= 100) {
+                    finishDescriptionSave("Saving the description timed out. Please try again.", true);
+                    return;
+                }
+                pollDescriptionSave();
+            } catch (RuntimeException exception) {
+                finishDescriptionSave("Could not save the description: "
+                        + exception.getMessage(), true);
+            }
+        });
+        poll.play();
+    }
+
+    private void refreshSignedInProfile() {
+        long checkId = ++profileCheckId;
+        profileCheckAttempts = 0;
+        try {
+            accountWebView.getEngine().executeScript(
+                    "window.__profileStatus = null;"
+                            + "window.__profileName = '';"
+                            + "(async function() {"
+                            + "try {"
+                            + "const response = await fetch('/api/account/me', "
+                            + "{credentials: 'same-origin'});"
+                            + "if (response.ok) {"
+                            + "const account = await response.json();"
+                            + "window.__profileName = account.username;"
+                            + "}"
+                            + "window.__profileStatus = response.status;"
+                            + "} catch (error) { window.__profileStatus = -1; }"
+                            + "})();");
+            pollSignedInProfile(checkId);
+        } catch (RuntimeException exception) {
+            setSignedInProfile(null);
+        }
+    }
+
+    private void pollSignedInProfile(long checkId) {
+        javafx.animation.PauseTransition poll =
+                new javafx.animation.PauseTransition(Duration.millis(100));
+        poll.setOnFinished(event -> {
+            if (checkId != profileCheckId) {
+                return;
+            }
+            try {
+                Object result = accountWebView.getEngine().executeScript("window.__profileStatus");
+                if (result instanceof Number status) {
+                    if (status.intValue() == 200) {
+                        Object username = accountWebView.getEngine()
+                                .executeScript("window.__profileName");
+                        setSignedInProfile(username == null ? null : username.toString());
+                    } else {
+                        setSignedInProfile(null);
+                    }
+                    return;
+                }
+                if (++profileCheckAttempts >= 30) {
+                    setSignedInProfile(null);
+                    return;
+                }
+                pollSignedInProfile(checkId);
+            } catch (RuntimeException exception) {
+                setSignedInProfile(null);
+            }
+        });
+        poll.play();
+    }
+
+    private void setSignedInProfile(String username) {
+        currentUsername = username == null || username.isBlank() ? null : username;
+        boolean signedIn = currentUsername != null;
+        setShown(signedInBox, signedIn);
+        setShown(signedOutBox, !signedIn);
+        if (signedIn) {
+            welcomeLabel.setText("Signed in as " + currentUsername);
+        }
+        saveHintLabel.setText(signedIn
+                ? "Saved descriptions are kept in your history."
+                : "You are not signed in. Sign in to save descriptions.");
+    }
+
+    private void handleDescriptionSaveResult(int status) {
+        if (status == 201) {
+            finishDescriptionSave("Description saved to your history.", false);
+        } else if (status == 401) {
+            finishDescriptionSave(
+                    "Not signed in! Please sign in or create an account to save descriptions.", true);
+            showAccountPage("/login");
+        } else if (status == -1) {
+            Object error = accountWebView.getEngine()
+                    .executeScript("window.__historySaveError");
+            finishDescriptionSave("Could not save the description: " + error, true);
+        } else {
+            Object message = accountWebView.getEngine()
+                    .executeScript("window.__historySaveMessage");
+            finishDescriptionSave("Could not save the description (HTTP " + status + "): "
+                    + message, true);
+        }
+    }
+
+    private void finishDescriptionSave(String message, boolean error) {
+        savingDescription = false;
+        saveDescriptionButton.setDisable(!descriptionAvailable);
+        statusLabel.setText(message);
+        if (error) {
+            showError(message);
+        }
+    }
+
+    private void showError(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Sign in required");
+        alert.setHeaderText("Not signed in!");
+        alert.setContentText(message);
+        alert.show();
+    }
+
+    private String toJavaScriptString(String value) {
+        StringBuilder escaped = new StringBuilder("\"");
+        for (char character : value.toCharArray()) {
+            switch (character) {
+                case '"' -> escaped.append("\\\"");
+                case '\\' -> escaped.append("\\\\");
+                case '\b' -> escaped.append("\\b");
+                case '\f' -> escaped.append("\\f");
+                case '\n' -> escaped.append("\\n");
+                case '\r' -> escaped.append("\\r");
+                case '\t' -> escaped.append("\\t");
+                default -> {
+                    if (character < 0x20 || character == '\u2028' || character == '\u2029') {
+                        escaped.append(String.format(Locale.ROOT, "\\u%04x", (int) character));
+                    } else {
+                        escaped.append(character);
+                    }
+                }
+            }
+        }
+        return escaped.append('"').toString();
     }
 
     @FXML
     private void returnToMainView() {
-        accountBrowser.setVisible(false);
-        accountBrowser.setManaged(false);
-        accountMenu.setVisible(true);
-        accountMenu.setManaged(true);
-        mainContent.setVisible(true);
-        mainContent.setManaged(true);
+        setShown(accountBrowser, false);
+        setShown(mainView, true);
     }
 
     @FXML
     private void initialize() {
-        //Connecting javafx to the login and register pages
+        initializeDisplayOptions();
+        installShortcuts();
         accountWebView.getEngine().getLoadWorker().stateProperty().addListener(
                 (observable, oldState, newState) -> {
                     if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
-                        JSObject window = (JSObject) accountWebView.getEngine()
-                                .executeScript("window");
-
-                        window.setMember("javaThemeBridge", new ThemeBridge());
-
-                        accountWebView.getEngine().executeScript(
-                                "if (typeof applyThemeFromJava === 'function') { "
-                                        + "applyThemeFromJava(" + nightMode + "); }"
-                        );
+                        applyWebDisplay();
+                        refreshSignedInProfile();
+                        if (historyPageRequested) {
+                            historyPageRequested = false;
+                            if (accountWebView.getEngine().getLocation()
+                                    .startsWith(ACCOUNT_PAGES_URL + "/login")) {
+                                showError("Please sign in or create an account to view your history.");
+                            }
+                        }
+                        if (savePending) {
+                            startDescriptionSave();
+                        }
+                    } else if (newState == javafx.concurrent.Worker.State.FAILED) {
+                        if (historyPageRequested) {
+                            historyPageRequested = false;
+                            showError("Could not connect to the account service.");
+                        }
+                        if (savePending) {
+                            savePending = false;
+                            finishDescriptionSave("Could not connect to the account service.", true);
+                        }
                     }
-                }
-        );
-
+                });
+        accountWebView.getEngine().load(ACCOUNT_PAGES_URL + "/login");
 
         imageDropArea.setOnDragOver(event -> {
             Dragboard dragboard = event.getDragboard();
@@ -177,6 +436,71 @@ public class UIController {
             event.setDropCompleted(loaded);
             event.consume();
         });
+    }
+
+    private void initializeDisplayOptions() {
+        selectByUserData(sizeGroup, PREFERENCES.get("size", "1"));
+        selectByUserData(themeGroup, PREFERENCES.get("theme", "light"));
+        for (ToggleGroup group : List.of(sizeGroup, themeGroup)) {
+            group.selectedToggleProperty().addListener((observable, previous, current) -> {
+                if (current == null && previous != null) {
+                    group.selectToggle(previous);
+                } else {
+                    applyDisplayOptions();
+                }
+            });
+        }
+        applyDisplayOptions();
+    }
+
+    private void installShortcuts() {
+        root.sceneProperty().addListener((observable, oldScene, scene) -> {
+            if (scene == null) {
+                return;
+            }
+            scene.getAccelerators().put(
+                    new KeyCodeCombination(KeyCode.O, KeyCombination.CONTROL_DOWN),
+                    () -> {
+                        if (mainView.isVisible()) {
+                            chooseImage();
+                        }
+                    });
+            scene.getAccelerators().put(
+                    new KeyCodeCombination(KeyCode.R, KeyCombination.CONTROL_DOWN),
+                    () -> {
+                        if (mainView.isVisible() && !speaking && !speakButton.isDisabled()) {
+                            speakDescription();
+                        }
+                    });
+            scene.getAccelerators().put(new KeyCodeCombination(KeyCode.ESCAPE), this::stopSpeaking);
+        });
+    }
+
+    private void selectByUserData(ToggleGroup group, String value) {
+        group.getToggles().stream()
+                .filter(toggle -> value.equals(toggle.getUserData()))
+                .findFirst()
+                .ifPresent(group::selectToggle);
+    }
+
+    private void applyDisplayOptions() {
+        String size = String.valueOf(sizeGroup.getSelectedToggle().getUserData());
+        String theme = String.valueOf(themeGroup.getSelectedToggle().getUserData());
+        root.getStyleClass().removeIf(name -> name.startsWith("size-") || name.startsWith("theme-"));
+        root.getStyleClass().addAll("size-" + size, "theme-" + theme);
+        PREFERENCES.put("size", size);
+        PREFERENCES.put("theme", theme);
+        displaySize = size;
+        displayTheme = theme;
+        applyWebDisplay();
+    }
+
+    /** Lets the account pages in the web view follow the same text size and colors as the app. */
+    private void applyWebDisplay() {
+        if (accountWebView.getEngine().getLoadWorker().getState() == javafx.concurrent.Worker.State.SUCCEEDED) {
+            accountWebView.getEngine().executeScript("document.documentElement.dataset.size='" + displaySize
+                    + "';document.documentElement.dataset.theme='" + displayTheme + "'");
+        }
     }
 
     @FXML
@@ -202,6 +526,7 @@ public class UIController {
         }
 
         imagePreview.setImage(image);
+        imagePreview.setAccessibleText("Chosen photo: " + file.getName());
         double scale = Math.min(MAX_PREVIEW_WIDTH / image.getWidth(),
                 MAX_PREVIEW_HEIGHT / image.getHeight());
         double previewWidth = image.getWidth() * scale;
@@ -216,8 +541,12 @@ public class UIController {
         placeholderLabel.setVisible(false);
         placeholderLabel.setManaged(false);
         captionPreview.setText("Analyzing image...");
+        selectedFileName = file.getName();
+        stopSpeaking();
+        setDetailsShown(false);
         descriptionAvailable = false;
         speakButton.setDisable(true);
+        saveDescriptionButton.setDisable(true);
         statusLabel.setText("Analyzing colors and likely image subjects locally.");
 
         long requestId = ++analysisRequestId;
@@ -258,10 +587,14 @@ public class UIController {
         task.setOnSucceeded(event -> {
             if (requestId == analysisRequestId) {
                 CaptionResult result = task.getValue();
-                captionPreview.setText(result.caption());
+                showDescription(result.caption());
                 descriptionAvailable = !result.caption().isBlank();
                 speakButton.setDisable(!descriptionAvailable);
+                saveDescriptionButton.setDisable(!descriptionAvailable || savingDescription);
                 statusLabel.setText(result.status());
+                if (descriptionAvailable && autoReadCheck.isSelected()) {
+                    speakDescription();
+                }
             }
         });
         task.setOnFailed(event -> {
@@ -278,16 +611,46 @@ public class UIController {
         return true;
     }
 
+    /** Shows a short summary first; the remaining sentences wait behind "Show more detail". */
+    private void showDescription(String caption) {
+        List<String> summary = new ArrayList<>();
+        List<String> extra = new ArrayList<>();
+        for (String sentence : caption.strip().split("(?<=\\.)\\s+")) {
+            (summary.isEmpty() || sentence.startsWith("The scene may include") ? summary : extra).add(sentence);
+        }
+        summaryText = String.join(" ", summary);
+        fullText = caption.strip();
+        captionPreview.setText(summaryText);
+        detailLabel.setText(String.join("\n", extra)
+                + "\n\nThis is a guess from colors and a small recognition model. It can be wrong.");
+    }
+
+    @FXML
+    private void toggleDetails() {
+        setDetailsShown(!detailsShown);
+    }
+
+    private void setDetailsShown(boolean shown) {
+        detailsShown = shown;
+        setShown(detailsBox, shown);
+        detailsButton.setText(shown ? "Hide detail" : "Show more detail");
+    }
+
     @FXML
     private void speakDescription() {
-        String description = captionPreview.getText().trim();
+        if (speaking) {
+            stopSpeaking();
+            return;
+        }
+        String description = (detailsShown ? fullText : summaryText).trim();
         if (description.isEmpty()) {
             return;
         }
 
-        speakButton.setDisable(true);
-        speakButton.setText("Speaking...");
-        statusLabel.setText("Reading the description aloud.");
+        speaking = true;
+        stopRequested = false;
+        speakButton.setText("Stop reading");
+        statusLabel.setText("Reading the description aloud...");
 
         Task<Void> task = new Task<>() {
             @Override
@@ -296,23 +659,31 @@ public class UIController {
                 return null;
             }
         };
-        task.setOnSucceeded(event -> {
-            speakButton.setText("Read Aloud");
-            speakButton.setDisable(!descriptionAvailable);
-            if (descriptionAvailable) {
-                statusLabel.setText("Finished reading the description aloud.");
-            }
-        });
+        task.setOnSucceeded(event -> finishSpeaking("Finished reading the description aloud."));
         task.setOnFailed(event -> {
             Throwable failure = task.getException();
-            speakButton.setText("Read Aloud");
-            speakButton.setDisable(!descriptionAvailable);
-            if (descriptionAvailable) {
-                statusLabel.setText("Text-to-speech failed: "
-                        + (failure == null ? "Unknown speech error." : failure.getMessage()));
-            }
+            finishSpeaking("Text-to-speech failed: "
+                    + (failure == null ? "Unknown speech error." : failure.getMessage()));
         });
         speechExecutor.submit(task);
+    }
+
+    private void stopSpeaking() {
+        Process process = speechProcess;
+        if (speaking && process != null) {
+            stopRequested = true;
+            process.destroy();
+        }
+    }
+
+    private void finishSpeaking(String message) {
+        speaking = false;
+        speechProcess = null;
+        speakButton.setText("Read aloud");
+        speakButton.setDisable(!descriptionAvailable);
+        if (descriptionAvailable) {
+            statusLabel.setText(stopRequested ? "Stopped reading." : message);
+        }
     }
 
     private void speakWithWindowsSpeech(String text) throws IOException, InterruptedException {
@@ -325,6 +696,7 @@ public class UIController {
                 "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
                 .redirectErrorStream(true)
                 .start();
+        speechProcess = process;
 
         try (OutputStreamWriter writer =
                      new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8)) {
@@ -349,12 +721,6 @@ public class UIController {
         analysisExecutor.shutdownNow();
         speechExecutor.shutdownNow();
         imageClassifier.close();
-    }
-// leting login and registrtion change the javafx theme
-    public class ThemeBridge {
-        public void setNightMode(boolean enabled) {
-            Platform.runLater(() -> updateTheme(enabled));
-        }
     }
 
     private record CaptionResult(String caption, String status) {

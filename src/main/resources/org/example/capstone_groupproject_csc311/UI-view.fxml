@@ -2,75 +2,155 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
-<?import javafx.scene.control.Hyperlink?>
+<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.web.WebView?>
 
-<StackPane fx:id="rootPane" stylesheets="@style.css" styleClass="app-root"
+<StackPane fx:id="root" stylesheets="@theme.css" styleClass="app-root"
            xmlns:fx="http://javafx.com/fxml"
            fx:controller="org.example.capstone_groupproject_csc311.service.UIController"
-           prefHeight="600.0" prefWidth="800.0">
-    <VBox fx:id="mainContent" alignment="TOP_CENTER" spacing="10.0"
-          maxWidth="1000.0" styleClass="content-card">
-        <padding>
-            <Insets bottom="16.0" left="28.0" right="28.0" top="16.0"/>
-        </padding>
+           prefHeight="800.0" prefWidth="1100.0">
+    <fx:define>
+        <ToggleGroup fx:id="sizeGroup"/>
+        <ToggleGroup fx:id="themeGroup"/>
+    </fx:define>
 
-        <StackPane prefHeight="58.0" maxWidth="940.0">
-            <VBox alignment="CENTER" spacing="5.0" styleClass="heading">
-                <Label text="Image Describer" styleClass="title"/>
-                <Label text="Choose an image or drag one into the preview area." styleClass="subtitle"/>
+    <BorderPane fx:id="mainView">
+        <top>
+            <VBox>
+                <HBox styleClass="top-bar" alignment="CENTER_LEFT" spacing="16.0">
+                    <Label text="Image Describer" styleClass="brand"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <HBox fx:id="signedOutBox" alignment="CENTER" spacing="12.0">
+                        <Button text="Sign in" onAction="#showLoginPage" styleClass="btn"/>
+                        <Button text="Create account" onAction="#showRegistrationPage"
+                                styleClass="btn, primary-button"/>
+                    </HBox>
+                    <HBox fx:id="signedInBox" alignment="CENTER" spacing="12.0" visible="false" managed="false">
+                        <Label fx:id="welcomeLabel" text="Signed in" styleClass="strong"/>
+                        <Button text="My account" onAction="#openProfileOrRegistration" styleClass="btn"/>
+                    </HBox>
+                </HBox>
+                <FlowPane styleClass="display-bar" hgap="28.0" vgap="8.0" alignment="CENTER_LEFT">
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="Text size" styleClass="strong"/>
+                        <ToggleButton text="A" userData="1" selected="true" toggleGroup="$sizeGroup"
+                                      styleClass="btn, seg" accessibleText="Text size: normal"/>
+                        <ToggleButton text="A+" userData="2" toggleGroup="$sizeGroup"
+                                      styleClass="btn, seg" accessibleText="Text size: larger"/>
+                        <ToggleButton text="A++" userData="3" toggleGroup="$sizeGroup"
+                                      styleClass="btn, seg" accessibleText="Text size: largest"/>
+                    </HBox>
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="Colors" styleClass="strong"/>
+                        <ToggleButton text="Light" userData="light" selected="true" toggleGroup="$themeGroup"
+                                      styleClass="btn, seg" accessibleText="Colors: light"/>
+                        <ToggleButton text="Dark" userData="dark" toggleGroup="$themeGroup"
+                                      styleClass="btn, seg" accessibleText="Colors: dark"/>
+                        <ToggleButton text="High contrast" userData="contrast" toggleGroup="$themeGroup"
+                                      styleClass="btn, seg" accessibleText="Colors: high contrast, yellow on black"/>
+                    </HBox>
+                </FlowPane>
             </VBox>
-        </StackPane>
+        </top>
 
-        <StackPane fx:id="imageDropArea" alignment="CENTER" prefHeight="325.0"
-                   maxWidth="940.0" styleClass="drop-area">
-            <ImageView fx:id="imagePreview" fitWidth="900.0" fitHeight="285.0"
-                       preserveRatio="true" smooth="true"/>
-            <Label fx:id="placeholderLabel" text="Drop an image here" styleClass="placeholder"/>
-        </StackPane>
+        <center>
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="main-scroll">
+                <VBox alignment="TOP_CENTER">
+                    <padding>
+                        <Insets bottom="24.0" left="24.0" right="24.0" top="20.0"/>
+                    </padding>
+                    <VBox maxWidth="860.0" spacing="16.0">
+                        <Label text="Describe an image" styleClass="page-title"/>
 
-        <Button text="Choose Image..." onAction="#chooseImage" styleClass="primary-button"/>
-        <Label fx:id="statusLabel" text="No image selected." wrapText="true" styleClass="status-label"/>
-        <Label text="Generated description" styleClass="section-title"/>
-        <HBox alignment="CENTER" spacing="12.0" maxWidth="900.0" styleClass="caption-row">
-            <TextArea fx:id="captionPreview" text="The generated description will appear here."
-                      prefWidth="650.0" prefRowCount="3" maxWidth="700.0"
-                      wrapText="true" editable="false" styleClass="caption-area"/>
-            <Button fx:id="speakButton" text="Read Aloud" onAction="#speakDescription"
-                    disable="true" styleClass="secondary-button"/>
-        </HBox>
-    </VBox>
+                        <VBox styleClass="card" spacing="12.0">
+                            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                <Label text="1" styleClass="step-badge"/>
+                                <Label text="Choose a photo" styleClass="step-title"/>
+                            </HBox>
+                            <FlowPane hgap="24.0" vgap="12.0" alignment="CENTER_LEFT">
+                                <VBox maxWidth="300.0" spacing="8.0">
+                                    <Button text="Choose a photo" onAction="#chooseImage"
+                                            styleClass="btn, primary-button, big"/>
+                                    <Label text="Shortcut: Ctrl + O. You can also drag a photo into this window."
+                                           wrapText="true" styleClass="muted"/>
+                                </VBox>
+                                <StackPane fx:id="imageDropArea" styleClass="drop-area"
+                                           prefWidth="320.0" prefHeight="190.0">
+                                    <ImageView fx:id="imagePreview" fitWidth="300.0" fitHeight="170.0"
+                                               preserveRatio="true" smooth="true"/>
+                                    <Label fx:id="placeholderLabel" text="Or drop a photo here"
+                                           styleClass="placeholder"/>
+                                </StackPane>
+                            </FlowPane>
+                        </VBox>
 
-    <VBox fx:id="accountBrowser" spacing="10.0" visible="false" managed="false"
-          styleClass="account-browser">
-        <padding>
-            <Insets bottom="18.0" left="18.0" right="18.0" top="18.0"/>
-        </padding>
-        <HBox alignment="CENTER_LEFT" spacing="12.0">
-            <Button text="Back to app" onAction="#returnToMainView"
-                    styleClass="secondary-button"/>
-            <Label text="Account" styleClass="section-title"/>
+                        <VBox styleClass="card" spacing="12.0">
+                            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                <Label text="2" styleClass="step-badge"/>
+                                <Label text="Listen to the description" styleClass="step-title"/>
+                            </HBox>
+                            <Label fx:id="statusLabel" text="No image chosen yet." wrapText="true"
+                                   maxWidth="Infinity" styleClass="status-label"/>
+                            <Label fx:id="captionPreview" text="Choose an image to hear a description."
+                                   wrapText="true" maxWidth="Infinity" focusTraversable="true"
+                                   styleClass="summary"/>
+                            <FlowPane hgap="12.0" vgap="12.0">
+                                <Button fx:id="speakButton" text="Read aloud" onAction="#speakDescription"
+                                        disable="true" styleClass="btn, primary-button"/>
+                                <Button fx:id="detailsButton" text="Show more detail" onAction="#toggleDetails"
+                                        styleClass="btn"/>
+                            </FlowPane>
+                            <CheckBox fx:id="autoReadCheck" text="Read new descriptions aloud automatically"
+                                      selected="true"/>
+                            <VBox fx:id="detailsBox" visible="false" managed="false" styleClass="detail-box">
+                                <Label fx:id="detailLabel" wrapText="true"/>
+                            </VBox>
+                        </VBox>
+
+                        <VBox styleClass="card" spacing="12.0">
+                            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                <Label text="3" styleClass="step-badge"/>
+                                <Label text="Keep it" styleClass="step-title"/>
+                            </HBox>
+                            <FlowPane hgap="12.0" vgap="12.0">
+                                <Button fx:id="saveDescriptionButton" text="Save to my history"
+                                        onAction="#saveDescription" disable="true" styleClass="btn"/>
+                                <Button text="My saved descriptions" onAction="#showHistoryPage" styleClass="btn"/>
+                            </FlowPane>
+                            <Label fx:id="saveHintLabel" text="You are not signed in. Sign in to save descriptions."
+                                   wrapText="true" styleClass="muted"/>
+                        </VBox>
+                    </VBox>
+                </VBox>
+            </ScrollPane>
+        </center>
+
+        <bottom>
+            <FlowPane styleClass="footer" hgap="24.0" vgap="4.0" alignment="CENTER">
+                <Label text="Ctrl+O  choose a photo"/>
+                <Label text="Ctrl+R  read aloud"/>
+                <Label text="Esc  stop reading"/>
+                <Label text="Tab  next control"/>
+            </FlowPane>
+        </bottom>
+    </BorderPane>
+
+    <VBox fx:id="accountBrowser" visible="false" managed="false" styleClass="account-browser">
+        <HBox styleClass="top-bar" alignment="CENTER_LEFT" spacing="16.0">
+            <Button text="Back to describe a photo" onAction="#returnToMainView" styleClass="btn"/>
+            <Label text="Account" styleClass="brand"/>
         </HBox>
         <WebView fx:id="accountWebView" VBox.vgrow="ALWAYS"/>
-    </VBox>
-
-    <VBox fx:id="accountMenu" alignment="TOP_RIGHT" spacing="5.0"
-          maxWidth="150.0" maxHeight="110.0" pickOnBounds="false"
-          StackPane.alignment="TOP_RIGHT" styleClass="account-menu">
-        <padding>
-            <Insets right="12.0" top="10.0"/>
-        </padding>
-        <Button fx:id="themeToggleButton" text="Night Mode"
-                onAction="#toggleTheme"
-                styleClass="secondary-button"/>
-        <Button text="?" onAction="#showLoginPage" styleClass="account-icon-button"/>
-        <Hyperlink text="Create profile" onAction="#showRegistrationPage"
-                   styleClass="account-link"/>
     </VBox>
 </StackPane>
