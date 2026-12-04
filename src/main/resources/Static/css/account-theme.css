@@ -15,6 +15,12 @@ body {
     background: linear-gradient(to bottom right, #e8f1ff, #f5efff);
     color: #172554;
 }
+#themeToggleButton {
+    position: fixed;
+    top: 10px;
+    right: 12px;
+    z-index: 10;
+}
 
 .page-card {
     width: 100%;
