@@ -4,17 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sign in</title>
+    <link rel="stylesheet" th:href="@{/css/account-theme.css}">
+    <script th:src="@{/js/account-theme.js}" defer></script>
 </head>
 <body>
+<main class="page-card">
+
+    <button type="button" id="themeToggleButton"
+            class="secondary-button" onclick="toggleTheme()">
+        Night Mode
+    </button>
 <h1>Sign in</h1>
 
-<p th:if="${param.registered != null}" role="status">
+<p class="message" th:if="${param.registered != null}" role="status">
     Account created. Please sign in.
 </p>
-<p th:if="${param.error != null}" role="alert">
+<p class="message" th:if="${param.error != null}" role="alert">
     Wrong username or password.
 </p>
-<p th:if="${param.logout != null}" role="status">
+<p class="message" th:if="${param.logout != null}" role="status">
     You have signed out.
 </p>
 
@@ -29,11 +37,11 @@
         <input id="password" name="password" type="password"
                required autocomplete="current-password">
     </p>
-    <button type="submit">Sign in</button>
+    <button type="submit" class="primary-button">Sign in</button>
 </form>
 
 <p><a th:href="@{/register}">Register</a></p>
 
-
+</main>
 </body>
 </html>

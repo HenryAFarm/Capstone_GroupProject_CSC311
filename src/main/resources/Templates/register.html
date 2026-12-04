@@ -4,11 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Register page</title>
+    <link rel="stylesheet" th:href="@{/css/account-theme.css}">
+    <script th:src="@{/js/account-theme.js}" defer></script>
 </head>
 <body>
+<main class="page-card">
+
+    <button type="button" id="themeToggleButton"
+            class="secondary-button" onclick="toggleTheme()">
+        Night Mode
+    </button>
 <h1>Create an account</h1>
 
-<p th:if="${error}" th:text="${error}" role="alert"></p>
+<p class="message" th:if="${error}" th:text="${error}" role="alert"></p>
 
 <form th:action="@{/register}" method="post">
     <p>
@@ -21,10 +29,11 @@
         <input id="password" name="password" type="password" minlength="6"
                required autocomplete="new-password">
     </p>
-    <button type="submit">Register</button>
+    <button type="submit" class="primary-button">Register</button>
 </form>
 
 <p><a th:href="@{/login}">Sign in</a></p>
 
+</main>
 </body>
 </html>

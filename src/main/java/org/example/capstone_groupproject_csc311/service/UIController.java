@@ -14,6 +14,8 @@ import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.scene.web.WebView;
+import javafx.application.Platform;
+import netscape.javascript.JSObject;
 
 import java.io.File;
 import java.io.IOException;
@@ -25,6 +27,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+
 
 public class UIController {
     private static final String ACCOUNT_PAGES_URL = "http://localhost:8080";
@@ -83,18 +86,30 @@ public class UIController {
     private Future<?> activeAnalysis;
     private long analysisRequestId;
     private boolean descriptionAvailable;
+    private boolean nightMode = false;
 // the theme switch
     @FXML
     private void toggleTheme() {
-        boolean nightMode = rootPane.getStyleClass().contains("night-mode");
+        updateTheme(!nightMode);
+    }
+
+    private void updateTheme(boolean enabled) {
+        nightMode = enabled;
 
         if (nightMode) {
+            if (!rootPane.getStyleClass().contains("night-mode")) {
+                rootPane.getStyleClass().add("night-mode");
+            }
+            themeToggleButton.setText("Day Mode");
+        } else {
             rootPane.getStyleClass().remove("night-mode");
             themeToggleButton.setText("Night Mode");
-        } else {
-            rootPane.getStyleClass().add("night-mode");
-            themeToggleButton.setText("Day Mode");
         }
+
+        accountWebView.getEngine().executeScript(
+                "if (typeof applyThemeFromJava === 'function') { "
+                        + "applyThemeFromJava(" + nightMode + "); }"
+        );
     }
 
     @FXML
@@ -129,6 +144,24 @@ public class UIController {
 
     @FXML
     private void initialize() {
+        //Connecting javafx to the login and register pages
+        accountWebView.getEngine().getLoadWorker().stateProperty().addListener(
+                (observable, oldState, newState) -> {
+                    if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
+                        JSObject window = (JSObject) accountWebView.getEngine()
+                                .executeScript("window");
+
+                        window.setMember("javaThemeBridge", new ThemeBridge());
+
+                        accountWebView.getEngine().executeScript(
+                                "if (typeof applyThemeFromJava === 'function') { "
+                                        + "applyThemeFromJava(" + nightMode + "); }"
+                        );
+                    }
+                }
+        );
+
+
         imageDropArea.setOnDragOver(event -> {
             Dragboard dragboard = event.getDragboard();
             if (dragboard.hasFiles()) {
@@ -316,6 +349,12 @@ public class UIController {
         analysisExecutor.shutdownNow();
         speechExecutor.shutdownNow();
         imageClassifier.close();
+    }
+// leting login and registrtion change the javafx theme
+    public class ThemeBridge {
+        public void setNightMode(boolean enabled) {
+            Platform.runLater(() -> updateTheme(enabled));
+        }
     }
 
     private record CaptionResult(String caption, String status) {

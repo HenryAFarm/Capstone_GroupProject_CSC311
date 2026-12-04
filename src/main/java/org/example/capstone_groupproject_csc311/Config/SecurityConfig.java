@@ -18,8 +18,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/register", "/login", "/error", "/h2-console/**").permitAll()
+                .authorizeHttpRequests(authorize -> authorize   // adding access to css and js
+                        .requestMatchers("/register", "/login", "/error", "/h2-console/**", "/css/**","/js/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
