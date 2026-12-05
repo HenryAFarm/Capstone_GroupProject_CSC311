@@ -24,6 +24,8 @@ import javafx.stage.Window;
 import javafx.scene.web.WebView;
 import javafx.util.Duration;
 
+import org.example.capstone_groupproject_csc311.validation.ImageFileValidator;
+
 import java.io.File;
 import java.io.IOException;
 import java.io.ByteArrayOutputStream;
@@ -519,6 +521,17 @@ public class UIController {
     }
 
     private boolean loadImage(File file) {
+        try {
+            ImageFileValidator.validate(file.toPath());
+        } catch (IllegalArgumentException exception) {
+            statusLabel.setText(exception.getMessage());
+            captionPreview.setText("The image was not loaded.");
+            descriptionAvailable = false;
+            speakButton.setDisable(true);
+            saveDescriptionButton.setDisable(true);
+            return false;
+        }
+
         Image image = new Image(file.toURI().toString());
         if (image.isError()) {
             statusLabel.setText("Could not load image: " + file.getName());

@@ -32,9 +32,13 @@ public class DescriptionHistoryService {
             throw new IllegalArgumentException("Description must be at most "
                     + ImageDescription.MAX_DESCRIPTION_LENGTH + " characters.");
         }
-        String name = (fileName == null || fileName.isBlank()) ? "Unnamed image" : fileName.strip();
+        if (fileName == null || fileName.isBlank()) {
+            throw new IllegalArgumentException("File name must not be empty.");
+        }
+        String name = fileName.strip();
         if (name.length() > ImageDescription.MAX_FILE_NAME_LENGTH) {
-            name = name.substring(0, ImageDescription.MAX_FILE_NAME_LENGTH);
+            throw new IllegalArgumentException("File name must be at most "
+                    + ImageDescription.MAX_FILE_NAME_LENGTH + " characters.");
         }
 
         User owner = users.findByUsername(username)
