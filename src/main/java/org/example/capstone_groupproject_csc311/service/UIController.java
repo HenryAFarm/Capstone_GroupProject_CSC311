@@ -350,14 +350,22 @@ public class UIController {
         saveDescriptionButton.setDisable(!descriptionAvailable);
         statusLabel.setText(message);
         if (error) {
-            showError(message);
+            showSignInError(message);
         }
     }
 
-    private void showError(String message) {
+    private void showSignInError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Sign in required");
         alert.setHeaderText("Not signed in!");
+        alert.setContentText(message);
+        alert.show();
+    }
+
+    private void showImageValidationError(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Invalid image file");
+        alert.setHeaderText("Could not load this file");
         alert.setContentText(message);
         alert.show();
     }
@@ -404,7 +412,7 @@ public class UIController {
                             historyPageRequested = false;
                             if (accountWebView.getEngine().getLocation()
                                     .startsWith(ACCOUNT_PAGES_URL + "/login")) {
-                                showError("Please sign in or create an account to view your history.");
+                                showSignInError("Please sign in or create an account to view your history.");
                             }
                         }
                         if (savePending) {
@@ -413,7 +421,7 @@ public class UIController {
                     } else if (newState == javafx.concurrent.Worker.State.FAILED) {
                         if (historyPageRequested) {
                             historyPageRequested = false;
-                            showError("Could not connect to the account service.");
+                            showSignInError("Could not connect to the account service.");
                         }
                         if (savePending) {
                             savePending = false;
@@ -529,12 +537,15 @@ public class UIController {
             descriptionAvailable = false;
             speakButton.setDisable(true);
             saveDescriptionButton.setDisable(true);
+            showImageValidationError(exception.getMessage());
             return false;
         }
 
         Image image = new Image(file.toURI().toString());
         if (image.isError()) {
-            statusLabel.setText("Could not load image: " + file.getName());
+            String message = "Could not load image: " + file.getName();
+            statusLabel.setText(message);
+            showImageValidationError(message);
             return false;
         }
 
