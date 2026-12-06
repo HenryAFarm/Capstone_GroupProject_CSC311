@@ -109,6 +109,7 @@ public class UIController {
     private Label saveHintLabel;
 
     private final ImageCaptioner imageCaptioner = new ImageCaptioner();
+    private final TextToSpeechService textToSpeechService = new TextToSpeechService();
     private final LocalImageClassifier imageClassifier = new LocalImageClassifier();
     private final ExecutorService analysisExecutor = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "local-image-analysis");
@@ -655,7 +656,8 @@ public class UIController {
         Task<Void> task = new Task<>() {
             @Override
             protected Void call() throws Exception {
-                speakWithWindowsSpeech(description);
+// Use the cross-platform text-to-speech service and track the process so reading can be stopped
+                textToSpeechService.speak(description, process -> speechProcess = process);
                 return null;
             }
         };

@@ -5,9 +5,15 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 public class TextToSpeechService {
+    // Keep the original method available for existing callers.
     public void speak(String text) {
+        speak(text, process -> {});
+    }
+
+    public void speak(String text, Consumer<Process> processStarted) {
         if (text == null || text.isBlank()) {
             return;
         }
@@ -19,6 +25,7 @@ public class TextToSpeechService {
             ProcessBuilder processBuilder = new ProcessBuilder(buildCommand(osName, commandText));
             processBuilder.redirectErrorStream(true);
             Process process = processBuilder.start();
+            processStarted.accept(process);
             process.getInputStream().transferTo(OutputStream.nullOutputStream());
             int exitCode = process.waitFor();
             if (exitCode != 0) {

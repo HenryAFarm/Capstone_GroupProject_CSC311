@@ -3,7 +3,7 @@
 Purpose: To describe any image into text, giving you a description of said image. Allowing for some to read or hear, how this is described in text.
 
 ## Teammates who contributed
-Henry Arevalo, Sheraz Rahim, Patrick Hickey, Michael Hickey, and Paul Quigley
+Henry Arevalo, Sheraz Rahim, Patrick Hickey, Michael Hickey, Paul Quigley, and Muhammad Faseeh
 
 
 
@@ -24,5 +24,5 @@ Model: [MobileNetV2 ImageNet](https://huggingface.co/onnx-community/mobilenet_v2
 
 ## JavaFx, and Springboot
 
-Uses Java Version 25, Springboot 4.1.1, maven 3
-Using the H2 database
+Uses Java Version 25, Springboot 4.1.1, and maven 3
+Using the H2 database.
