@@ -1,5 +1,9 @@
 package org.example.capstone_groupproject_csc311.history;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -27,7 +31,16 @@ import java.util.Map;
 @RequestMapping("/api/descriptions")
 public class DescriptionApiController {
 
-    public record NewDescription(String fileName, String description) {
+    public record NewDescription(
+            @NotBlank(message = "File name must not be blank")
+            @Size(max = ImageDescription.MAX_FILE_NAME_LENGTH,
+                    message = "File name must be at most 255 characters")
+            String fileName,
+
+            @NotBlank(message = "Description must not be blank")
+            @Size(max = ImageDescription.MAX_DESCRIPTION_LENGTH,
+                    message = "Description must be at most 4000 characters")
+            String description) {
     }
 
     public record CsrfTokenView(String headerName, String token) {
@@ -50,7 +63,7 @@ public class DescriptionApiController {
     }
 
     @PostMapping
-    public ResponseEntity<DescriptionView> save(@RequestBody NewDescription body, Principal user) {
+    public ResponseEntity<DescriptionView> save(@Valid @RequestBody NewDescription body, Principal user) {
         DescriptionView saved = history.save(user.getName(), body.fileName(), body.description());
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
