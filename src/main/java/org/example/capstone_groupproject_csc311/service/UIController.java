@@ -111,6 +111,7 @@ public class UIController {
     private final ImageCaptioner imageCaptioner = new ImageCaptioner();
     private final TextToSpeechService textToSpeechService = new TextToSpeechService();
     private final LocalImageClassifier imageClassifier = new LocalImageClassifier();
+    private final TextRecognizer textRecognizer = new TextRecognizer();
     private final ExecutorService analysisExecutor = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "local-image-analysis");
         thread.setDaemon(true);
@@ -349,14 +350,22 @@ public class UIController {
         saveDescriptionButton.setDisable(!descriptionAvailable);
         statusLabel.setText(message);
         if (error) {
-            showError(message);
+            if (message.startsWith("Not signed in")) {
+                showError(message);
+            } else {
+                showError("Could not save", "Description was not saved", message);
+            }
         }
     }
 
     private void showError(String message) {
+        showError("Sign in required", "Not signed in!", message);
+    }
+
+    private void showError(String title, String header, String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("Sign in required");
-        alert.setHeaderText("Not signed in!");
+        alert.setTitle(title);
+        alert.setHeaderText(header);
         alert.setContentText(message);
         alert.show();
     }
@@ -412,7 +421,8 @@ public class UIController {
                     } else if (newState == javafx.concurrent.Worker.State.FAILED) {
                         if (historyPageRequested) {
                             historyPageRequested = false;
-                            showError("Could not connect to the account service.");
+                            showError("Connection problem", "Account service unavailable",
+                                    "Could not connect to the account service.");
                         }
                         if (savePending) {
                             savePending = false;
@@ -564,10 +574,13 @@ public class UIController {
                 } catch (IllegalArgumentException exception) {
                     return new CaptionResult("", exception.getMessage());
                 }
+                updateMessage("Reading any text in the image...");
+                String foundText = textRecognizer.recognize(file);
+                colorCaption = withText(foundText, colorCaption);
                 updateMessage("Running local image recognition (first use may download a 3.7 MB model).");
                 try {
                     List<String> likelySubjects = imageClassifier.classify(image);
-                    return new CaptionResult(imageCaptioner.generateCaption(image, likelySubjects),
+                    return new CaptionResult(withText(foundText, imageCaptioner.generateCaption(image, likelySubjects)),
                             "Selected: " + file.getName() + " — analyzed locally.");
                 } catch (java.io.IOException exception) {
                     return new CaptionResult(colorCaption,
@@ -610,6 +623,14 @@ public class UIController {
         });
         activeAnalysis = analysisExecutor.submit(task);
         return true;
+    }
+
+    /** Puts the words found in the image first, so they appear in the short summary. */
+    private static String withText(String foundText, String caption) {
+        if (foundText == null || foundText.isBlank()) {
+            return caption;
+        }
+        return "The image contains the text “" + foundText.strip() + "”. " + caption;
     }
 
     /** Shows a short summary first; the remaining sentences wait behind "Show more detail". */
