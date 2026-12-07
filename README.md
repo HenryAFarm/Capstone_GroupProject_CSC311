@@ -25,4 +25,13 @@ Model: [MobileNetV2 ImageNet](https://huggingface.co/onnx-community/mobilenet_v2
 ## JavaFx, and Springboot
 
 Uses Java Version 25, Springboot 4.1.1, and maven 3
-Using the H2 database.
+Database: embedded Apache Derby. It needs no install or setup: Maven downloads it when you build, and the app creates its files in a `data` folder on first run. Each computer starts with its own empty database, and accounts and saved descriptions are stored there. The H2 database and its web console have been removed.
+
+To use Azure SQL Database instead, set these environment variables before starting the app:
+
+- `AZURE_SQL_URL`, for example `jdbc:sqlserver://<server>.database.windows.net:1433;database=<db>;encrypt=true;trustServerCertificate=false;loginTimeout=30;`
+- `AZURE_SQL_USERNAME`
+- `AZURE_SQL_PASSWORD`
+- `DB_DIALECT=org.hibernate.dialect.SQLServerDialect`
+
+Reading text in images uses the OCR built into Windows 10/11, so on other systems the text line is skipped.

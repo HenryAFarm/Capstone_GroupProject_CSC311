@@ -2,17 +2,22 @@ spring:
   application:
     name: image-describer
   datasource:
-    url: jdbc:h2:file:./data/lostfound-db
-    username: sa
-    password: ""
-  h2:
-    console:
-      enabled: true
+    # Embedded Apache Derby by default; Azure SQL when AZURE_SQL_URL is set.
+    url: ${AZURE_SQL_URL:jdbc:derby:directory:./data/lostfound-derby;create=true}
+    username: ${AZURE_SQL_USERNAME:app}
+    password: ${AZURE_SQL_PASSWORD:app}
   jpa:
+    # Only for the embedded Derby default; remove this line when using Azure SQL.
+    database-platform: ${DB_DIALECT:org.hibernate.community.dialect.DerbyDialect}
     hibernate:
       ddl-auto: update
     show-sql: true
     open-in-view: false
+
+logging:
+  level:
+    # Derby is embedded and cannot set a network timeout; the pool's harmless warning is hidden.
+    com.zaxxer.hikari.pool.ProxyConnection: error
 
 server:
   port: 8080
