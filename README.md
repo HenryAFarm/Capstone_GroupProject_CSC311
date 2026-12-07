@@ -26,3 +26,10 @@ Model: [MobileNetV2 ImageNet](https://huggingface.co/onnx-community/mobilenet_v2
 
 Uses Java Version 25, Springboot 4.1.1, and maven 3
 Using the H2 database.
+
+## Running the application
+
+Run the JavaFX application from the project root using Maven so the JavaFX runtime is configured correctly:
+
+The ImageDescriberApplication class is mainly where you would launch the application.
+Or edit the configuration to point the running at "ImageDescriberApplication"
