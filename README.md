@@ -35,3 +35,10 @@ To use Azure SQL Database instead, set these environment variables before starti
 - `DB_DIALECT=org.hibernate.dialect.SQLServerDialect`
 
 Reading text in images uses the OCR built into Windows 10/11, so on other systems the text line is skipped.
+
+## Running the application
+
+Run the JavaFX application from the project root using Maven so the JavaFX runtime is configured correctly:
+
+The ImageDescriberApplication class is mainly where you would launch the application.
+Or edit the configuration to point the running at "ImageDescriberApplication"
