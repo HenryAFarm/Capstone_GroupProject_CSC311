@@ -1,5 +1,6 @@
 package org.example.capstone_groupproject_csc311.service;
 
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.concurrent.Task;
 import javafx.scene.Node;
@@ -7,6 +8,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -30,6 +32,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -108,6 +111,12 @@ public class UIController {
     @FXML
     private Label saveHintLabel;
 
+    @FXML
+    private MenuItem saveMenuItem;
+
+    @FXML
+    private Button saveReportButton;
+
     private final ImageCaptioner imageCaptioner = new ImageCaptioner();
     private final TextToSpeechService textToSpeechService = new TextToSpeechService();
     private final LocalImageClassifier imageClassifier = new LocalImageClassifier();
@@ -157,6 +166,60 @@ public class UIController {
     @FXML
     private void openProfileOrRegistration() {
         showAccountPage(currentUsername == null ? "/register" : "/profile");
+    }
+
+    @FXML
+    private void showReport() {
+        historyPageRequested = true;
+        showAccountPage("/history/report");
+    }
+
+    /** Saves the report page now showing in the account browser as a standalone HTML file. */
+    @FXML
+    private void saveReportToFile() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Save report");
+        chooser.setInitialFileName("image-describer-report.html");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Web page (*.html)", "*.html"));
+        File target = chooser.showSaveDialog(root.getScene().getWindow());
+        if (target == null) {
+            return;
+        }
+        try {
+            Object html = accountWebView.getEngine()
+                    .executeScript("'<!DOCTYPE html>' + document.documentElement.outerHTML");
+            Files.writeString(target.toPath(), String.valueOf(html), StandardCharsets.UTF_8);
+            Alert saved = new Alert(Alert.AlertType.INFORMATION, "Report saved to " + target.getName() + ".");
+            saved.setHeaderText("Report saved");
+            saved.show();
+        } catch (IOException | RuntimeException exception) {
+            showError("Could not save", "The report was not saved", exception.getMessage());
+        }
+    }
+
+    @FXML
+    private void menuTextSize(javafx.event.ActionEvent event) {
+        selectByUserData(sizeGroup, String.valueOf(((MenuItem) event.getSource()).getUserData()));
+    }
+
+    @FXML
+    private void menuColors(javafx.event.ActionEvent event) {
+        selectByUserData(themeGroup, String.valueOf(((MenuItem) event.getSource()).getUserData()));
+    }
+
+    @FXML
+    private void showAbout() {
+        Alert about = new Alert(Alert.AlertType.INFORMATION,
+                "Image Describer describes a picture in words, reads the description aloud, "
+                        + "and keeps your saved descriptions in your account. CSC 311 capstone project.");
+        about.setTitle("About");
+        about.setHeaderText("Image Describer");
+        about.show();
+    }
+
+    @FXML
+    private void exitApp() {
+        Platform.exit();
     }
 
     @FXML
@@ -403,9 +466,12 @@ public class UIController {
     private void initialize() {
         initializeDisplayOptions();
         installShortcuts();
+        saveMenuItem.disableProperty().bind(saveDescriptionButton.disableProperty());
         accountWebView.getEngine().getLoadWorker().stateProperty().addListener(
                 (observable, oldState, newState) -> {
                     if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
+                        setShown(saveReportButton, accountWebView.getEngine().getLocation()
+                                .endsWith("/history/report"));
                         applyWebDisplay();
                         refreshSignedInProfile();
                         if (historyPageRequested) {

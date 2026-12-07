@@ -4,6 +4,10 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Menu?>
+<?import javafx.scene.control.MenuBar?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.SeparatorMenuItem?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.control.ToggleGroup?>
@@ -28,6 +32,32 @@
     <BorderPane fx:id="mainView">
         <top>
             <VBox>
+                <MenuBar>
+                    <Menu text="_File">
+                        <MenuItem text="Choose a photo..." onAction="#chooseImage"/>
+                        <MenuItem fx:id="saveMenuItem" text="Save to my history" onAction="#saveDescription"/>
+                        <SeparatorMenuItem/>
+                        <MenuItem text="My saved descriptions" onAction="#showHistoryPage"/>
+                        <MenuItem text="Generate report" onAction="#showReport"/>
+                        <SeparatorMenuItem/>
+                        <MenuItem text="Exit" onAction="#exitApp"/>
+                    </Menu>
+                    <Menu text="_View">
+                        <Menu text="Text size">
+                            <MenuItem text="Normal" userData="1" onAction="#menuTextSize"/>
+                            <MenuItem text="Larger" userData="2" onAction="#menuTextSize"/>
+                            <MenuItem text="Largest" userData="3" onAction="#menuTextSize"/>
+                        </Menu>
+                        <Menu text="Colors">
+                            <MenuItem text="Light" userData="light" onAction="#menuColors"/>
+                            <MenuItem text="Dark" userData="dark" onAction="#menuColors"/>
+                            <MenuItem text="High contrast" userData="contrast" onAction="#menuColors"/>
+                        </Menu>
+                    </Menu>
+                    <Menu text="_Help">
+                        <MenuItem text="About Image Describer" onAction="#showAbout"/>
+                    </Menu>
+                </MenuBar>
                 <HBox styleClass="top-bar" alignment="CENTER_LEFT" spacing="16.0">
                     <Label text="Image Describer" styleClass="brand"/>
                     <Region HBox.hgrow="ALWAYS"/>
@@ -150,6 +180,8 @@
         <HBox styleClass="top-bar" alignment="CENTER_LEFT" spacing="16.0">
             <Button text="Back to describe a photo" onAction="#returnToMainView" styleClass="btn"/>
             <Label text="Account" styleClass="brand"/>
+            <Button fx:id="saveReportButton" text="Save this report as a file..." onAction="#saveReportToFile"
+                    visible="false" managed="false" styleClass="btn, primary-button"/>
         </HBox>
         <WebView fx:id="accountWebView" VBox.vgrow="ALWAYS"/>
     </VBox>

@@ -61,6 +61,18 @@
     -fx-alignment: center;
 }
 
+/* Menu bar follows the theme (the drop-down lists use the system look) */
+.menu-bar {
+    -fx-background-color: -c-surface;
+    -fx-border-color: -c-border;
+    -fx-border-width: 0 0 1 0;
+}
+.menu-bar .menu > .label { -fx-text-fill: -c-text; }
+.menu-bar .menu:hover,
+.menu-bar .menu:showing { -fx-background-color: -c-primary; }
+.menu-bar .menu:hover > .label,
+.menu-bar .menu:showing > .label { -fx-text-fill: -c-on-primary; }
+
 /* Bars and cards */
 .top-bar {
     -fx-padding: 0.55em 1.2em;
