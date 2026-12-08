@@ -34,7 +34,20 @@ To use Azure SQL Database instead, set these environment variables before starti
 - `AZURE_SQL_PASSWORD`
 - `DB_DIALECT=org.hibernate.dialect.SQLServerDialect`
 
-Reading text in images uses the OCR built into Windows 10/11, so on other systems the text line is skipped.
+Reading text in images is done by the same Florence-2 model (see below), so it works on Windows, macOS and Linux.
+
+## Image recognition (Florence-2)
+
+The app describes pictures with Microsoft's Florence-2-base model (MIT licence), run locally through ONNX Runtime.
+No picture leaves the computer and no account or key is needed.
+
+- The first time you pick an image the app downloads about 275 MB of model files into
+  `~/.image-describer/models/florence-2-base/` and checks each file against a SHA-256 hash. The status line shows progress.
+- If the download or model fails (offline, low memory), the app falls back to the colour description and the small
+  MobileNet classifier, so a description always appears.
+- The code is in `service/florence/`: `FlorenceModelFiles` (download), `FlorenceImagePreprocessor` (768 x 768 input),
+  `BpeTokenizer`, `FlorenceGenerator` (the four models and the word-by-word loop) and `FlorenceImageDescriber` (what the screen calls).
+- `FlorenceGeneratorIntegrationTest` runs the real model and skips itself when the files are not on the computer.
 
 ## Running the application
 

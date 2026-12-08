@@ -1,5 +1,6 @@
 package org.example.capstone_groupproject_csc311.service;
 
+import org.example.capstone_groupproject_csc311.service.florence.FlorenceImageDescriber;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.concurrent.Task;
@@ -120,7 +121,7 @@ public class UIController {
     private final ImageCaptioner imageCaptioner = new ImageCaptioner();
     private final TextToSpeechService textToSpeechService = new TextToSpeechService();
     private final LocalImageClassifier imageClassifier = new LocalImageClassifier();
-    private final TextRecognizer textRecognizer = new TextRecognizer();
+    private final FlorenceImageDescriber florenceDescriber = new FlorenceImageDescriber();
     private final ExecutorService analysisExecutor = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "local-image-analysis");
         thread.setDaemon(true);
@@ -624,7 +625,7 @@ public class UIController {
         descriptionAvailable = false;
         speakButton.setDisable(true);
         saveDescriptionButton.setDisable(true);
-        statusLabel.setText("Analyzing colors and likely image subjects locally.");
+        statusLabel.setText("Analyzing the image locally.");
 
         long requestId = ++analysisRequestId;
         if (activeAnalysis != null) {
@@ -638,24 +639,32 @@ public class UIController {
                 try {
                     colorCaption = imageCaptioner.generateCaption(image);
                 } catch (IllegalArgumentException exception) {
-                    return new CaptionResult("", exception.getMessage());
+                    return new CaptionResult("", exception.getMessage(), BASIC_NOTE);
                 }
-                updateMessage("Reading any text in the image...");
-                String foundText = textRecognizer.recognize(file);
-                colorCaption = withText(foundText, colorCaption);
+                try {
+                    FlorenceImageDescriber.Result found = florenceDescriber.describe(image, this::updateMessage);
+                    return new CaptionResult(withText(found.text(), found.description()),
+                            "Selected: " + file.getName() + " - described by the local Florence-2 model.", FLORENCE_NOTE);
+                } catch (java.io.IOException | RuntimeException exception) {
+                    updateMessage("Florence-2 is unavailable (" + exception.getMessage()
+                            + "). Trying the smaller image model.");
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    return new CaptionResult(colorCaption, "The image analysis was interrupted.", BASIC_NOTE);
+                }
                 updateMessage("Running local image recognition (first use may download a 3.7 MB model).");
                 try {
                     List<String> likelySubjects = imageClassifier.classify(image);
-                    return new CaptionResult(withText(foundText, imageCaptioner.generateCaption(image, likelySubjects)),
-                            "Selected: " + file.getName() + " — analyzed locally.");
+                    return new CaptionResult(imageCaptioner.generateCaption(image, likelySubjects),
+                            "Selected: " + file.getName() + " — analyzed locally.", BASIC_NOTE);
                 } catch (java.io.IOException exception) {
                     return new CaptionResult(colorCaption,
                             "Local subject recognition unavailable; showing color description. "
-                                    + exception.getMessage());
+                                    + exception.getMessage(), BASIC_NOTE);
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     return new CaptionResult(colorCaption,
-                            "Local subject recognition was interrupted; showing color description.");
+                            "Local subject recognition was interrupted; showing color description.", BASIC_NOTE);
                 }
             }
         };
@@ -667,7 +676,7 @@ public class UIController {
         task.setOnSucceeded(event -> {
             if (requestId == analysisRequestId) {
                 CaptionResult result = task.getValue();
-                showDescription(result.caption());
+                showDescription(result.caption(), result.note());
                 descriptionAvailable = !result.caption().isBlank();
                 speakButton.setDisable(!descriptionAvailable);
                 saveDescriptionButton.setDisable(!descriptionAvailable || savingDescription);
@@ -700,7 +709,7 @@ public class UIController {
     }
 
     /** Shows a short summary first; the remaining sentences wait behind "Show more detail". */
-    private void showDescription(String caption) {
+    private void showDescription(String caption, String note) {
         List<String> summary = new ArrayList<>();
         List<String> extra = new ArrayList<>();
         for (String sentence : caption.strip().split("(?<=\\.)\\s+")) {
@@ -710,7 +719,7 @@ public class UIController {
         fullText = caption.strip();
         captionPreview.setText(summaryText);
         detailLabel.setText(String.join("\n", extra)
-                + "\n\nThis is a guess from colors and a small recognition model. It can be wrong.");
+                + "\n\n" + note);
     }
 
     @FXML
@@ -810,9 +819,15 @@ public class UIController {
         analysisExecutor.shutdownNow();
         speechExecutor.shutdownNow();
         imageClassifier.close();
+        florenceDescriber.close();
     }
 
-    private record CaptionResult(String caption, String status) {
+    private static final String FLORENCE_NOTE =
+            "Written by Florence-2, an AI model that runs on this computer. It can still be wrong.";
+    private static final String BASIC_NOTE =
+            "This is a guess from colors and a small recognition model. It can be wrong.";
+
+    private record CaptionResult(String caption, String status, String note) {
     }
 
 }
