@@ -66,6 +66,11 @@ It also reads text printed in the picture. No account or key is needed.
 
 A description can be wrong, whichever model wrote it.
 
+## Note
+If you have any AI in installed in your complier, it can do these steps for you!
+Then the only thing you would need to do! Is to run the application and then open http://localhost:5173
+
+
 ## Settings (environment variables)
 
 | Name | Effect |

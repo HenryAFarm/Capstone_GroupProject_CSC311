@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Saves, lists and deletes a user's image descriptions.
@@ -23,7 +24,7 @@ public class DescriptionHistoryService {
     }
 
     @Transactional
-    public DescriptionView save(String username, String fileName, String description) {
+    public DescriptionView save(String username, String fileName, String description, String imageHash) {
         if (description == null || description.isBlank()) {
             throw new IllegalArgumentException("Description must not be empty.");
         }
@@ -32,6 +33,13 @@ public class DescriptionHistoryService {
             throw new IllegalArgumentException("Description must be at most "
                     + ImageDescription.MAX_DESCRIPTION_LENGTH + " characters.");
         }
+        if (imageHash == null || !imageHash.matches("[0-9a-fA-F]{64}")) {
+            throw new IllegalArgumentException("Image fingerprint is invalid.");
+        }
+        String hash = imageHash.toLowerCase(Locale.ROOT);
+        if (descriptions.existsByOwnerUsernameAndImageHash(username, hash)) {
+            throw new DuplicateImageException();
+        }
         String name = (fileName == null || fileName.isBlank()) ? "Unnamed image" : fileName.strip();
         if (name.length() > ImageDescription.MAX_FILE_NAME_LENGTH) {
             name = name.substring(0, ImageDescription.MAX_FILE_NAME_LENGTH);
@@ -39,7 +47,7 @@ public class DescriptionHistoryService {
 
         User owner = users.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown user: " + username));
-        return DescriptionView.from(descriptions.save(new ImageDescription(owner, name, text)));
+        return DescriptionView.from(descriptions.saveAndFlush(new ImageDescription(owner, name, text, hash)));
     }
 
     @Transactional(readOnly = true)
@@ -58,5 +66,11 @@ public class DescriptionHistoryService {
                     return true;
                 })
                 .orElse(false);
+    }
+
+    public static class DuplicateImageException extends RuntimeException {
+        public DuplicateImageException() {
+            super("This image is already in your history.");
+        }
     }
 }

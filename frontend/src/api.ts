@@ -57,4 +57,5 @@ export interface Analysis {
   description: string
   status: string
   note: string
+  imageHash: string
 }

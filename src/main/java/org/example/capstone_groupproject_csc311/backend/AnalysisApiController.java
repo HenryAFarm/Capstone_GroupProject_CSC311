@@ -15,8 +15,12 @@ import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import java.awt.image.BufferedImage;
+import java.nio.ByteBuffer;
 import java.io.IOException;
 import java.io.InputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.Iterator;
 import java.util.Map;
 
@@ -33,6 +37,9 @@ public class AnalysisApiController {
     public record Progress(String message) {
     }
 
+    public record AnalysisResponse(String description, String status, String note, String imageHash) {
+    }
+
     private final ImageAnalysisService analysis;
 
     public AnalysisApiController(ImageAnalysisService analysis) {
@@ -40,10 +47,12 @@ public class AnalysisApiController {
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ImageAnalysisService.Analysis analyze(
+    public AnalysisResponse analyze(
             @RequestParam("image") MultipartFile image,
             @RequestParam(name = "fileName", defaultValue = "image") String fileName) {
-        return analysis.analyze(read(image), fileName);
+        BufferedImage decoded = read(image);
+        ImageAnalysisService.Analysis result = analysis.analyze(decoded, fileName);
+        return new AnalysisResponse(result.description(), result.status(), result.note(), fingerprint(decoded));
     }
 
     @GetMapping("/progress")
@@ -76,6 +85,25 @@ public class AnalysisApiController {
             }
         } catch (IOException exception) {
             throw new IllegalArgumentException(UNREADABLE, exception);
+        }
+    }
+
+    private static String fingerprint(BufferedImage image) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            digest.update(ByteBuffer.allocate(Integer.BYTES * 2)
+                    .putInt(image.getWidth()).putInt(image.getHeight()).array());
+            ByteBuffer row = ByteBuffer.allocate(image.getWidth() * Integer.BYTES);
+            for (int y = 0; y < image.getHeight(); y++) {
+                row.clear();
+                for (int x = 0; x < image.getWidth(); x++) {
+                    row.putInt(image.getRGB(x, y));
+                }
+                digest.update(row.array(), 0, row.position());
+            }
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is unavailable.", exception);
         }
     }
 }

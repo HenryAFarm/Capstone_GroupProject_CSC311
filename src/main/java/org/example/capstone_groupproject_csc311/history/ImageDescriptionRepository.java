@@ -12,4 +12,7 @@ public interface ImageDescriptionRepository extends JpaRepository<ImageDescripti
 
     /** Finds a description only if it belongs to this user. */
     Optional<ImageDescription> findByIdAndOwnerUsername(Long id, String username);
+
+    /** Checks whether this user has already saved the same image. */
+    boolean existsByOwnerUsernameAndImageHash(String username, String imageHash);
 }

@@ -58,7 +58,7 @@ export default function DescribePage() {
         <h2><span className="step">3</span> Keep it</h2>
         <div className="actions">
           <button type="button" disabled={!describer.canSave} onClick={() => void describer.save()}>
-            Save to my history
+            {describer.alreadySaved ? 'Already in my history' : 'Save to my history'}
           </button>
           <Link className="btn" to="/history">My saved descriptions</Link>
         </div>

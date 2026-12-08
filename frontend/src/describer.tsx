@@ -12,13 +12,14 @@ import { useSpeech } from './speech'
  */
 function useDescriberState() {
   const navigate = useNavigate()
-  const { refresh } = useAuth()
+  const { username, refresh } = useAuth()
   const { speaking, speak, stop } = useSpeech()
   const [photo, setPhoto] = useState<{ url: string; name: string } | null>(null)
   const [result, setResult] = useState<Analysis | null>(null)
   const [status, setStatus] = useState('No image chosen yet.')
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [savedImages, setSavedImages] = useState<{ username: string; hashes: Set<string> } | null>(null)
   const [detailsShown, setDetailsShown] = useState(false)
   const [autoRead, setAutoRead] = useState(true)
   const autoReadRef = useRef(autoRead)
@@ -91,16 +92,34 @@ function useDescriberState() {
     setStatus('Stopped reading.')
   }
 
+  const alreadySaved = Boolean(
+    username && result && savedImages?.username === username && savedImages.hashes.has(result.imageHash),
+  )
+
+  const rememberSavedImage = (owner: string | null, imageHash: string) => {
+    if (!owner) return
+    setSavedImages((current) => {
+      const hashes = current?.username === owner ? new Set(current.hashes) : new Set<string>()
+      hashes.add(imageHash)
+      return { username: owner, hashes }
+    })
+  }
+
   const save = async () => {
-    if (!photo || !parts || saving) return
+    if (!photo || !result || !parts || saving || alreadySaved) return
     setSaving(true)
     setStatus('Saving description to your history...')
     try {
       await api('/api/descriptions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileName: photo.name, description: parts.summary }),
+        body: JSON.stringify({
+          fileName: photo.name,
+          description: parts.summary,
+          imageHash: result.imageHash,
+        }),
       })
+      rememberSavedImage(username, result.imageHash)
       setStatus('Description saved to your history.')
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
@@ -108,6 +127,9 @@ function useDescriberState() {
         setStatus(message)
         await refresh()
         navigate('/login', { state: { message, from: '/' } })
+      } else if (error instanceof ApiError && error.status === 409) {
+        rememberSavedImage(username, result.imageHash)
+        setStatus('This image is already in your history.')
       } else {
         setStatus(`Could not save the description: ${(error as Error).message}`)
       }
@@ -123,7 +145,7 @@ function useDescriberState() {
 
   return {
     photo, result, parts, status, busy, saving, speaking, detailsShown, autoRead, fileInput,
-    canSave: parts !== null && !saving,
+    alreadySaved, canSave: parts !== null && !saving && !alreadySaved,
     load, readAloud, stopReading, save, choosePhoto, setAutoRead,
     toggleDetails: () => setDetailsShown((shown) => !shown),
   }

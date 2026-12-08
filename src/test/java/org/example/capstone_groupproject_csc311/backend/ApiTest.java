@@ -29,7 +29,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ApiTest {
     // Throwaway values for the in-memory test database only.
     private static final String USERNAME = "test-reader";
+    private static final String SECOND_USERNAME = "test-reader-two";
     private static final String PASSWORD = "Test-Password-1!";
+    private static final String IMAGE_HASH = "a".repeat(64);
 
     @Value("${local.server.port}")
     private int port;
@@ -57,9 +59,13 @@ class ApiTest {
         assertEquals(204, signIn(PASSWORD).statusCode());
         assertTrue(get("/api/account/me").body().contains(USERNAME));
 
-        HttpResponse<String> saved = postJson("/api/descriptions",
-                "{\"fileName\":\"cat.png\",\"description\":\"A cat on a chair.\"}");
+        String description = "{\"fileName\":\"cat.png\",\"description\":\"A cat on a chair.\","
+                + "\"imageHash\":\"" + IMAGE_HASH + "\"}";
+        HttpResponse<String> saved = postJson("/api/descriptions", description);
         assertEquals(201, saved.statusCode());
+        HttpResponse<String> duplicate = postJson("/api/descriptions", description);
+        assertEquals(409, duplicate.statusCode());
+        assertTrue(duplicate.body().contains("already in your history"));
         assertTrue(get("/api/descriptions").body().contains("A cat on a chair."));
 
         String id = saved.body().replaceAll(".*\"id\":(\\d+).*", "$1");
@@ -72,6 +78,12 @@ class ApiTest {
                 .header("X-XSRF-TOKEN", token())
                 .POST(HttpRequest.BodyPublishers.noBody())).statusCode());
         assertEquals(401, get("/api/descriptions").statusCode());
+
+        String secondAccount = "{\"username\":\"" + SECOND_USERNAME + "\",\"password\":\"" + PASSWORD + "\"}";
+        assertEquals(201, postJson("/api/auth/register", secondAccount).statusCode());
+        assertEquals(204, signIn(PASSWORD, SECOND_USERNAME).statusCode());
+        assertEquals(201, postJson("/api/descriptions", description).statusCode(),
+                "The same image can be saved by a different user.");
     }
 
     @Test
@@ -88,6 +100,7 @@ class ApiTest {
         assertEquals(200, response.statusCode(), response.body());
         assertTrue(response.body().contains("dominated by red"), response.body());
         assertTrue(response.body().contains("landscape-oriented"), response.body());
+        assertTrue(response.body().matches("(?s).*\"imageHash\":\"[0-9a-f]{64}\".*"), response.body());
 
         assertEquals(400, upload("notes.txt", "not a picture".getBytes(StandardCharsets.UTF_8)).statusCode());
     }
@@ -106,11 +119,15 @@ class ApiTest {
     }
 
     private HttpResponse<String> signIn(String password) throws IOException, InterruptedException {
+        return signIn(password, USERNAME);
+    }
+
+    private HttpResponse<String> signIn(String password, String username) throws IOException, InterruptedException {
         return send(request("/api/auth/login")
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .header("X-XSRF-TOKEN", token())
                 .POST(HttpRequest.BodyPublishers.ofString(
-                        "username=" + USERNAME + "&password=" + password.replace("!", "%21"))));
+                        "username=" + username + "&password=" + password.replace("!", "%21"))));
     }
 
     private HttpResponse<String> postJson(String path, String json) throws IOException, InterruptedException {
