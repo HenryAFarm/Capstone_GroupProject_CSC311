@@ -1,9 +1,6 @@
 package org.example.capstone_groupproject_csc311.service;
 
-import javafx.scene.image.Image;
-import javafx.scene.image.PixelReader;
-import javafx.scene.paint.Color;
-
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -17,14 +14,9 @@ public class ImageCaptioner {
     private static final int MAX_CLUSTERING_ITERATIONS = 30;
     private static final double MIN_CLUSTER_DISTANCE = 5.0;
 
-    public String generateCaption(Image image) {
+    public String generateCaption(BufferedImage image) {
         if (image == null || image.getWidth() <= 0 || image.getHeight() <= 0) {
             throw new IllegalArgumentException("An image is required to generate a caption.");
-        }
-
-        PixelReader pixelReader = image.getPixelReader();
-        if (pixelReader == null) {
-            throw new IllegalArgumentException("The image does not contain readable pixel data.");
         }
 
         List<Sample> samples = new ArrayList<>(SAMPLE_SIZE * SAMPLE_SIZE);
@@ -36,7 +28,7 @@ public class ImageCaptioner {
             for (int column = 0; column < SAMPLE_SIZE; column++) {
                 int x = Math.min((int) ((column + 0.5) * image.getWidth() / SAMPLE_SIZE),
                         (int) image.getWidth() - 1);
-                Color pixel = pixelReader.getColor(x, y);
+                Color pixel = Color.at(image, x, y);
                 if (pixel.getOpacity() < 0.15) {
                     continue;
                 }
@@ -125,7 +117,7 @@ public class ImageCaptioner {
         return variance >= 0.0064;
     }
 
-    public String generateCaption(Image image, List<String> likelySubjects) {
+    public String generateCaption(BufferedImage image, List<String> likelySubjects) {
         String caption = generateCaption(image);
         if (likelySubjects == null) {
             return caption;
@@ -170,8 +162,7 @@ public class ImageCaptioner {
         return false;
     }
 
-    private double colorShare(Image image, String targetColor) {
-        PixelReader pixelReader = image.getPixelReader();
+    private double colorShare(BufferedImage image, String targetColor) {
         int matches = 0;
         int visible = 0;
         for (int row = 0; row < SAMPLE_SIZE; row++) {
@@ -180,7 +171,7 @@ public class ImageCaptioner {
             for (int column = 0; column < SAMPLE_SIZE; column++) {
                 int x = Math.min((int) ((column + 0.5) * image.getWidth() / SAMPLE_SIZE),
                         (int) image.getWidth() - 1);
-                Color pixel = pixelReader.getColor(x, y);
+                Color pixel = Color.at(image, x, y);
                 if (pixel.getOpacity() < 0.15) {
                     continue;
                 }

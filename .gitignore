@@ -38,5 +38,10 @@ build/
 ### Mac OS ###
 .DS_Store
 
-### H2 database files (never commit data) ###
+### Database files (never commit data) ###
 data/
+derby.log
+
+### React: installed packages and the built site (made by "npm run build") ###
+frontend/node_modules/
+src/main/resources/static/
