@@ -8,7 +8,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
-import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfig {
@@ -22,25 +22,28 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/register", "/login", "/error", "/css/**").permitAll()
-                        .anyRequest().authenticated()
+                        // Anyone can create an account and describe a photo; saved descriptions need a sign-in.
+                        .requestMatchers("/api/auth/**", "/api/analyze/**").permitAll()
+                        .requestMatchers("/api/**").authenticated()
+                        // Everything else is the React app's own pages and files.
+                        .anyRequest().permitAll()
                 )
+                // React draws the screens, so these answer with a status code instead of a redirect.
                 .formLogin(form -> form
-                        .loginPage("/login")
-                        .defaultSuccessUrl("/", true)
-                        .permitAll()
+                        .loginProcessingUrl("/api/auth/login")
+                        .successHandler((request, response, authentication) ->
+                                response.setStatus(HttpStatus.NO_CONTENT.value()))
+                        .failureHandler((request, response, exception) ->
+                                response.setStatus(HttpStatus.UNAUTHORIZED.value()))
                 )
                 .logout(logout -> logout
-                        .logoutSuccessUrl("/login?logout")
-                        .permitAll()
+                        .logoutUrl("/api/auth/logout")
+                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
                 )
-                // The JSON API answers 401 instead of redirecting to the login page.
-                .exceptionHandling(errors -> errors.defaultAuthenticationEntryPointFor(
-                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
-                        PathPatternRequestMatcher.withDefaults().matcher("/api/**")))
-                .headers(headers -> headers
-                        .frameOptions(frameOptions -> frameOptions.sameOrigin())
-                );
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                // Sends an XSRF-TOKEN cookie that React returns in the X-XSRF-TOKEN header.
+                .csrf(csrf -> csrf.spa());
 
         return http.build();
     }

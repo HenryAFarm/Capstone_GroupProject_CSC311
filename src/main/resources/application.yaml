@@ -13,6 +13,11 @@ spring:
       ddl-auto: update
     show-sql: true
     open-in-view: false
+  servlet:
+    multipart:
+      # The browser shrinks photos before sending them, so this is generous.
+      max-file-size: 20MB
+      max-request-size: 21MB
 
 logging:
   level:
@@ -21,3 +26,10 @@ logging:
 
 server:
   port: 8080
+  # Only this computer can reach the app, so photos never cross the network.
+  address: ${SERVER_ADDRESS:127.0.0.1}
+
+app:
+  florence:
+    # Set FLORENCE_ENABLED=false to skip the large model (about 275 MB) and use the small one.
+    enabled: ${FLORENCE_ENABLED:true}
