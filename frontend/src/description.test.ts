@@ -10,6 +10,13 @@ describe('splitDescription', () => {
       extra: ['The image is square.'],
     })
   })
+
+  it('keeps text found in a picture in one piece', () => {
+    expect(splitDescription('The image contains the text “STOP. LOOK.”. A road sign.')).toEqual({
+      summary: 'The image contains the text “STOP. LOOK.”.',
+      extra: ['A road sign.'],
+    })
+  })
 })
 
 describe('csrfToken', () => {

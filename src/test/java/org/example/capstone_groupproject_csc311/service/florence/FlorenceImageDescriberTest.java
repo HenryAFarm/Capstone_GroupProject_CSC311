@@ -34,6 +34,13 @@ class FlorenceImageDescriberTest {
     }
 
     @Test
+    void separateLinesOfTextAreKeptApart() {
+        assertEquals("STOP HERE Library", FlorenceImageDescriber.joinLines("STOP HERE\n\n\nLibrary\n"));
+        assertEquals("Fresh Coffee served all day", FlorenceImageDescriber.joinLines("Fresh Coffee\n\n served all day"));
+        assertEquals("EXIT 24", FlorenceImageDescriber.joinLines("EXIT 24"));
+    }
+
+    @Test
     void emptyAnswersStayEmpty() {
         assertEquals("", FlorenceImageDescriber.sentence("   "));
         assertEquals("", FlorenceImageDescriber.sentence(null));

@@ -83,12 +83,18 @@ public class BpeTokenizer {
         return ids.stream().mapToLong(Long::longValue).toArray();
     }
 
-    /** Token ids back to text. Special tokens such as &lt;s&gt; and &lt;/s&gt; are left out. */
+    /**
+     * Token ids back to text. Special tokens such as &lt;s&gt; and &lt;/s&gt; are left out. Ids that are not in
+     * the vocabulary are the model's position markers, which follow each line of text it reads, so they
+     * become line breaks.
+     */
     public String decode(List<Integer> ids) {
         StringBuilder mapped = new StringBuilder();
         for (int id : ids) {
             String token = tokenById.get(id);
-            if (token != null && id > UNKNOWN) {
+            if (token == null) {
+                mapped.append(BYTE_TO_CHAR['\n']);
+            } else if (id > UNKNOWN) {
                 mapped.append(token);
             }
         }

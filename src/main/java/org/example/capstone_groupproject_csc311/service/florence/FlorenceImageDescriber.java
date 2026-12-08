@@ -11,6 +11,7 @@ import java.util.function.Consumer;
  */
 public class FlorenceImageDescriber implements AutoCloseable {
     private static final String DETAILED_PROMPT = "Describe in detail what is shown in the image.";
+    private static final String READ_LINES_PROMPT = "What is the text in the image, with regions?";
 
     private final FlorenceModelFiles files;
     private FlorenceGenerator generator;
@@ -45,6 +46,12 @@ public class FlorenceImageDescriber implements AutoCloseable {
             status.accept("Florence-2 is reading any text in the image.");
         }
         String text = usableText(generator.generate(pixels, FlorenceGenerator.READ_TEXT_PROMPT));
+        if (!text.isEmpty()) {
+            // That answer runs separate lines together, so ask again for the text line by line. Only
+            // asked when there is text, because this question reads junk into pictures that have none.
+            String lines = joinLines(generator.generate(pixels, READ_LINES_PROMPT));
+            text = lines.isEmpty() ? text : lines;
+        }
         // The detailed answer usually repeats the caption's subject, so the short line goes first on its own.
         return new Result((caption + " " + detail).strip(), text);
     }
@@ -69,6 +76,11 @@ public class FlorenceImageDescriber implements AutoCloseable {
         String trimmed = answer == null ? "" : answer.strip();
         long characters = trimmed.chars().filter(Character::isLetterOrDigit).count();
         return characters >= 3 ? trimmed : "";
+    }
+
+    /** Puts one space between the lines the model read, however many line breaks separate them. */
+    static String joinLines(String answer) {
+        return answer.strip().replaceAll("\\s*\\n\\s*", " ");
     }
 
     /** Capitalises the first letter and makes sure the text ends with a full stop. */

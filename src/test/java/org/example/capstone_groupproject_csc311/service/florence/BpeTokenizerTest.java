@@ -42,6 +42,11 @@ class BpeTokenizerTest {
     }
 
     @Test
+    void positionMarkersOutsideTheVocabularyBecomeLineBreaks() {
+        assertEquals("hi\n\n hi", tokenizer.decode(List.of(0, 6, 50300, 50301, 9, 50302, 2)));
+    }
+
+    @Test
     void aLetterWithNoMergeStaysAsOneToken() {
         assertArrayEquals(new long[]{0, 4, 2}, tokenizer.encode("h"));
     }
