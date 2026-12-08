@@ -28,7 +28,9 @@ public class FlorenceGenerator implements AutoCloseable {
     private static final int HIDDEN_SIZE = 768;
     private static final int HEADS = 12;
     private static final int HEAD_SIZE = 64;
-    private static final int MAX_NEW_TOKENS = 60;
+    // A safety limit only; answers normally end by themselves. A detailed description can take about 100
+    // tokens and a page of text several hundred. The decoder itself has room for 1024.
+    private static final int MAX_NEW_TOKENS = 600;
     private static final int NO_REPEAT_NGRAM = 3;
 
     private final OrtEnvironment environment = OrtEnvironment.getEnvironment();
