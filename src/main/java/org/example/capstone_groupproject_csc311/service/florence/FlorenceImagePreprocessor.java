@@ -1,7 +1,6 @@
 package org.example.capstone_groupproject_csc311.service.florence;
 
-import javafx.scene.image.Image;
-import javafx.scene.image.PixelReader;
+import java.awt.image.BufferedImage;
 
 /**
  * Turns a picture into the 768 x 768 float tensor Florence-2 expects:
@@ -17,20 +16,17 @@ public final class FlorenceImagePreprocessor {
     private FlorenceImagePreprocessor() {
     }
 
-    public static float[] prepare(Image image) {
-        PixelReader reader = image == null ? null : image.getPixelReader();
-        if (reader == null) {
+    public static float[] prepare(BufferedImage image) {
+        if (image == null) {
             throw new IllegalArgumentException("The image does not contain readable pixel data.");
         }
-        int width = (int) image.getWidth();
-        int height = (int) image.getHeight();
-        int[] argb = new int[width * height];
-        reader.getPixels(0, 0, width, height,
-                javafx.scene.image.PixelFormat.getIntArgbInstance(), argb, 0, width);
+        int width = image.getWidth();
+        int height = image.getHeight();
+        int[] argb = image.getRGB(0, 0, width, height, null, 0, width);
         return prepare(argb, width, height);
     }
 
-    /** Same as prepare(Image) but works on raw ARGB pixels, so it can be tested without JavaFX. */
+    /** Same as prepare(BufferedImage) but works on raw ARGB pixels. */
     public static float[] prepare(int[] argb, int width, int height) {
         // Resize one axis at a time. The horizontal pass produces SIZE columns for every source row.
         Weights horizontal = Weights.forAxis(width, SIZE);

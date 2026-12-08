@@ -6,10 +6,8 @@ import ai.onnxruntime.OrtException;
 import ai.onnxruntime.OrtSession;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import javafx.scene.image.Image;
-import javafx.scene.image.PixelReader;
-import javafx.scene.paint.Color;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -50,8 +48,8 @@ public class LocalImageClassifier implements AutoCloseable {
     private OrtSession session;
     private List<String> labels;
 
-    public synchronized List<String> classify(Image image) throws IOException, InterruptedException {
-        if (image == null || image.getPixelReader() == null) {
+    public synchronized List<String> classify(BufferedImage image) throws IOException, InterruptedException {
+        if (image == null) {
             throw new IllegalArgumentException("The image does not contain readable pixel data.");
         }
 
@@ -159,10 +157,9 @@ public class LocalImageClassifier implements AutoCloseable {
         return result;
     }
 
-    private float[] createInput(Image image) {
-        PixelReader pixelReader = image.getPixelReader();
-        int width = (int) image.getWidth();
-        int height = (int) image.getHeight();
+    private float[] createInput(BufferedImage image) {
+        int width = image.getWidth();
+        int height = image.getHeight();
         double cropSize = Math.min(width, height) * INPUT_SIZE / 256.0;
         double left = (width - cropSize) / 2.0;
         double top = (height - cropSize) / 2.0;
@@ -175,7 +172,7 @@ public class LocalImageClassifier implements AutoCloseable {
                 for (int x = 0; x < INPUT_SIZE; x++) {
                     int sourceX = Math.min(width - 1,
                             (int) (left + (x + 0.5) * cropSize / INPUT_SIZE));
-                    Color pixel = pixelReader.getColor(sourceX, sourceY);
+                    Color pixel = Color.at(image, sourceX, sourceY);
                     double component = switch (channel) {
                         case 0 -> pixel.getRed();
                         case 1 -> pixel.getGreen();

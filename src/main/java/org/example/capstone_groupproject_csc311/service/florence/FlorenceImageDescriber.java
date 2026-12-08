@@ -1,7 +1,6 @@
 package org.example.capstone_groupproject_csc311.service.florence;
 
-import javafx.scene.image.Image;
-
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -33,7 +32,8 @@ public class FlorenceImageDescriber implements AutoCloseable {
     public record Result(String description, String text) {
     }
 
-    public synchronized Result describe(Image image, Consumer<String> status) throws IOException, InterruptedException {
+    public synchronized Result describe(BufferedImage image, Consumer<String> status)
+            throws IOException, InterruptedException {
         float[] pixels = FlorenceImagePreprocessor.prepare(image);
         ensureLoaded(status);
         if (status != null) {
