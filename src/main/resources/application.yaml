@@ -17,12 +17,21 @@ spring:
       max-file-size: 20MB
       max-request-size: 21MB
 
+  # Email is off until SPRING_MAIL_HOST (and for most servers SPRING_MAIL_USERNAME / SPRING_MAIL_PASSWORD) is set.
+  mail:
+    properties:
+      mail.smtp.auth: ${MAIL_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:true}
+
 server:
   port: 8080
   # Only this computer can reach the app, so photos never cross the network.
   address: ${SERVER_ADDRESS:127.0.0.1}
 
 app:
+  mail:
+    from: ${APP_MAIL_FROM:no-reply@image-describer.local}
+  base-url: ${APP_BASE_URL:http://localhost:8080}
   florence:
     # Set FLORENCE_ENABLED=false to skip the large model (about 275 MB) and use the small one.
     enabled: ${FLORENCE_ENABLED:true}

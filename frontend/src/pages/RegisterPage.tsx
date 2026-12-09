@@ -2,18 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { api } from '../api'
 import AccountTabs from '../components/AccountTabs'
-
-// The server checks the same rules (PasswordRequirements.java); this is the live checklist.
-const RULES = [
-  { label: 'At least 8 characters', met: (value: string) => value.length >= 8 },
-  { label: 'At least one capital letter', met: (value: string) => /[A-Z]/.test(value) },
-  { label: 'At least one symbol, like ! or ?', met: (value: string) => /[^A-Za-z0-9\s]/.test(value) },
-]
+import { RULES } from '../passwordRules'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
   const from = (useLocation().state as { from?: string } | null)?.from
   const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
@@ -28,7 +23,7 @@ export default function RegisterPage() {
       await api('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username, password, email }),
       })
       navigate('/login', { state: { message: 'Account created. Please sign in.', from } })
     } catch (problem) {
@@ -48,6 +43,12 @@ export default function RegisterPage() {
           <p className="hint">At least 3 characters.</p>
           <input id="username" type="text" minLength={3} required autoComplete="username"
             value={username} onChange={(event) => setUsername(event.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="email">Email</label>
+          <p className="hint">Used if you forget your username or password.</p>
+          <input id="email" type="email" required autoComplete="email"
+            value={email} onChange={(event) => setEmail(event.target.value)} />
         </div>
         <div className="field">
           <label htmlFor="password">Password</label>

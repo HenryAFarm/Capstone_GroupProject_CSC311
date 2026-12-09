@@ -48,6 +48,9 @@ While changing the screens, leave the app running and start npm run dev in front
 .\mvnw.cmd test
 ```
 
+The API tests use their own `apitest` schema in the Docker PostgreSQL database, so start it first
+(`docker compose up -d`). The schema is dropped when the tests end; your real tables are not touched.
+
 ```powershell
 cd frontend; npm test
 ```
@@ -79,6 +82,7 @@ Check to see if either localhost works, one of them should display the applicati
 | `FLORENCE_ENABLED=false` | Skip Florence-2 and use only the small model |
 | `SERVER_ADDRESS=0.0.0.0` | Let other computers connect. Their photos are then sent over the network |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Use a different PostgreSQL server (below) |
+| `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `APP_MAIL_FROM`, `APP_BASE_URL` | Email the username and password reset links (see Forgot username and password) |
 
 ## Database
 
@@ -100,11 +104,26 @@ database: `docker compose down`.
 To use another PostgreSQL server, set `DB_URL` (for example `jdbc:postgresql://host:5432/dbname`),
 `DB_USERNAME` and `DB_PASSWORD` before starting the app.
 
+## Forgot username and password
+
+Creating an account asks for an email address. The sign-in page links to **Forgot username?** and
+**Forgot password?**.
+
+- **With an email server** (set `SPRING_MAIL_HOST` and the other mail settings above, and `APP_BASE_URL` to the
+  address people use, for example `http://localhost:8080`): the username is emailed, and so is a one-time link to
+  choose a new password. The link works once and expires after 30 minutes. Only a hash of its token is stored.
+- **Without one** (the default): the pages ask for the username and the sign-up email, and the new password is
+  set when they match. The app needs no mail account to run.
+
+Accounts made before the email field existed have no email, so they cannot use recovery.
+
 ## API
 
 | Request | Needs sign-in | Does |
 |---|---|---|
-| `POST /api/auth/register` | no | Create an account |
+| `POST /api/auth/register` | no | Create an account (username, password, email) |
+| `GET /api/auth/recovery`, `POST /api/auth/forgot-username`, `POST /api/auth/forgot-password` | no | Account recovery |
+| `GET`, `POST /api/auth/reset-password` | no | Check an emailed reset link, then set the new password |
 | `POST /api/auth/login`, `POST /api/auth/logout` | no | Sign in and out |
 | `POST /api/analyze`, `GET /api/analyze/progress` | no | Describe a picture |
 | `GET /api/account/me` | yes | Who is signed in |
