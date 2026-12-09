@@ -39,8 +39,8 @@ You need Java 25, Node.js and Docker Desktop (for the PostgreSQL database, see D
 
 In IntelliJ, run `BackendApplication` after step 1.
 
-**While changing the screens**, leave the app running and start `npm run dev` in `frontend/`, then open
-<http://localhost:5173>. Changes appear as you save.
+While changing the screens, leave the app running and start npm run dev in frontend/, then open http://localhost:5173. Changes appear as you save.
+
 
 ## Tests
 
@@ -66,10 +66,11 @@ It also reads text printed in the picture. No account or key is needed.
 
 A description can be wrong, whichever model wrote it.
 
-## Note
+## Note (A quicker set up)
 If you have any AI in installed in your complier, it can do these steps for you!
-Then the only thing you would need to do! Is to run the application and then open http://localhost:5173
+Then the only thing you would need to do! Is to run the application and then open http://localhost:8080 or http://localhost:5173
 
+Check to see if either localhost works, one of them should display the application. 
 
 ## Settings (environment variables)
 
@@ -82,6 +83,11 @@ Then the only thing you would need to do! Is to run the application and then ope
 ## Database
 
 PostgreSQL. Start it once with Docker (Docker Desktop must be running), before starting the app:
+
+Note: If you don't have the docker desktop installed, then you need to go their website to install it.
+https://www.docker.com/products/docker-desktop/ ~ to install(no need to create account within their application. Just download and choose the right version for your own machine: macOS, windows or linux)
+
+After it has been set up and running, you then need to go into your complier terminal and run the command below!
 
 ```powershell
 docker compose up -d
