@@ -8,7 +8,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class SpaController {
 
     // Keep in step with the routes in frontend/src/App.tsx. "/" is index.html already.
-    @GetMapping({"/login", "/register", "/profile", "/history", "/report"})
+    @GetMapping({"/login", "/register", "/forgot-username", "/forgot-password", "/reset-password",
+            "/profile", "/history", "/report"})
     public String reactApp() {
         return "forward:/index.html";
     }

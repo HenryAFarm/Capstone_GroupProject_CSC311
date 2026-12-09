@@ -22,7 +22,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Drives the running server the way the React app does: cookies, CSRF header and JSON. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "spring.datasource.url=jdbc:derby:memory:apitest;create=true",
+        // Own schema in the Docker PostgreSQL database (docker compose up -d); dropped when the test ends,
+        // so the real tables are never touched.
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "spring.jpa.properties.hibernate.default_schema=apitest",
+        "spring.datasource.hikari.connection-init-sql=CREATE SCHEMA IF NOT EXISTS apitest",
         "spring.jpa.show-sql=false",
         "app.florence.enabled=false"
 })
@@ -31,6 +35,7 @@ class ApiTest {
     private static final String USERNAME = "test-reader";
     private static final String SECOND_USERNAME = "test-reader-two";
     private static final String PASSWORD = "Test-Password-1!";
+    private static final String EMAIL = "reader@example.com";
     private static final String IMAGE_HASH = "a".repeat(64);
 
     @Value("${local.server.port}")
@@ -43,15 +48,18 @@ class ApiTest {
     void accountAndHistoryWorkFromStartToFinish() throws Exception {
         assertEquals(401, get("/api/account/me").statusCode());
 
-        String account = "{\"username\":\"" + USERNAME + "\",\"password\":\"" + PASSWORD + "\"}";
+        String account = "{\"username\":\"" + USERNAME + "\",\"password\":\"" + PASSWORD
+                + "\",\"email\":\"" + EMAIL + "\"}";
         assertEquals(403, send(request("/api/auth/register")
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(account))).statusCode(), "CSRF token is required");
 
         assertEquals(400, postJson("/api/auth/register",
-                "{\"username\":\"someone\",\"password\":\"weak\"}").statusCode());
+                "{\"username\":\"someone\",\"password\":\"weak\",\"email\":\"a@b.co\"}").statusCode());
         assertEquals(400, postJson("/api/auth/register",
-                "{\"username\":\"someone\",\"password\":\"A!" + "a".repeat(80) + "\"}").statusCode());
+                "{\"username\":\"someone\",\"password\":\"A!" + "a".repeat(80) + "\",\"email\":\"a@b.co\"}").statusCode());
+        assertEquals(400, postJson("/api/auth/register",
+                "{\"username\":\"someone\",\"password\":\"" + PASSWORD + "\",\"email\":\"nope\"}").statusCode());
         assertEquals(201, postJson("/api/auth/register", account).statusCode());
         assertEquals(409, postJson("/api/auth/register", account).statusCode());
 
@@ -79,11 +87,42 @@ class ApiTest {
                 .POST(HttpRequest.BodyPublishers.noBody())).statusCode());
         assertEquals(401, get("/api/descriptions").statusCode());
 
-        String secondAccount = "{\"username\":\"" + SECOND_USERNAME + "\",\"password\":\"" + PASSWORD + "\"}";
+        String secondAccount = "{\"username\":\"" + SECOND_USERNAME + "\",\"password\":\"" + PASSWORD
+                + "\",\"email\":\"second@example.com\"}";
         assertEquals(201, postJson("/api/auth/register", secondAccount).statusCode());
         assertEquals(204, signIn(PASSWORD, SECOND_USERNAME).statusCode());
         assertEquals(201, postJson("/api/descriptions", description).statusCode(),
                 "The same image can be saved by a different user.");
+    }
+
+    @Test
+    void forgottenUsernameAndPasswordCanBeRecovered() throws Exception {
+        get("/api/account/me");   // picks up the CSRF cookie
+        String newPassword = "Fresh-Password-2!";
+        assertEquals(201, postJson("/api/auth/register", "{\"username\":\"recover-me\",\"password\":\""
+                + PASSWORD + "\",\"email\":\"Recover@Example.com\"}").statusCode());
+
+        // No mail server is configured in tests, so recovery checks the username and email directly.
+        assertTrue(get("/api/auth/recovery").body().contains("false"));
+        HttpResponse<String> found = postJson("/api/auth/forgot-username", "{\"email\":\"recover@example.com\"}");
+        assertEquals(200, found.statusCode());
+        assertTrue(found.body().contains("recover-me"));
+        assertEquals(404, postJson("/api/auth/forgot-username", "{\"email\":\"nobody@example.com\"}").statusCode());
+
+        String wrongEmail = "{\"username\":\"recover-me\",\"email\":\"nobody@example.com\",\"password\":\"" + newPassword + "\"}";
+        assertEquals(404, postJson("/api/auth/forgot-password", wrongEmail).statusCode());
+        assertEquals(400, postJson("/api/auth/forgot-password",
+                "{\"username\":\"recover-me\",\"email\":\"recover@example.com\",\"password\":\"weak\"}").statusCode());
+        assertEquals(200, postJson("/api/auth/forgot-password",
+                "{\"username\":\"recover-me\",\"email\":\"recover@example.com\",\"password\":\"" + newPassword + "\"}").statusCode());
+
+        assertEquals(401, signIn(PASSWORD, "recover-me").statusCode());
+        assertEquals(204, signIn(newPassword, "recover-me").statusCode());
+
+        // A reset link that was never issued is refused.
+        assertEquals(404, get("/api/auth/reset-password?token=not-a-real-token").statusCode());
+        assertEquals(410, postJson("/api/auth/reset-password",
+                "{\"token\":\"not-a-real-token\",\"password\":\"" + newPassword + "\"}").statusCode());
     }
 
     @Test

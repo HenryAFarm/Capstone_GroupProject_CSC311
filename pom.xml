@@ -48,6 +48,11 @@
             <artifactId>mssql-jdbc</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- Sends the username and password reset emails when SPRING_MAIL_HOST is set -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
         <!-- PostgreSQL: the default database (see docker-compose.yml) -->
         <dependency>
             <groupId>org.postgresql</groupId>

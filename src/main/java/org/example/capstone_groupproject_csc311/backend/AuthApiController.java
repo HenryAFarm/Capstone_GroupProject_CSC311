@@ -18,7 +18,7 @@ public class AuthApiController {
     private static final int MAX_USERNAME_LENGTH = 255;
     private static final int MAX_PASSWORD_BYTES = 72;   // the most BCrypt accepts
 
-    public record Registration(String username, String password) {
+    public record Registration(String username, String password, String email) {
     }
 
     private final ProfileService userService;
@@ -38,13 +38,20 @@ public class AuthApiController {
         if (username.length() > MAX_USERNAME_LENGTH) {
             return problem(HttpStatus.BAD_REQUEST, "Username is too long.");
         }
+        String email = request.email() == null ? "" : request.email().trim();
+        if (!RecoveryApiController.looksLikeEmail(email)) {
+            return problem(HttpStatus.BAD_REQUEST, "Enter a valid email address.");
+        }
         if (!PasswordRequirements.isValid(password)) {
             return problem(HttpStatus.BAD_REQUEST, PasswordRequirements.ERROR_MESSAGE);
         }
         if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
             return problem(HttpStatus.BAD_REQUEST, "Password is too long. Use 72 characters or fewer.");
         }
-        if (!userService.register(username, password)) {
+        if (userService.emailTaken(email)) {
+            return problem(HttpStatus.CONFLICT, "That email is already used by another account.");
+        }
+        if (!userService.register(username, password, email)) {
             return problem(HttpStatus.CONFLICT, "That username is already taken.");
         }
         return ResponseEntity.status(HttpStatus.CREATED).build();
