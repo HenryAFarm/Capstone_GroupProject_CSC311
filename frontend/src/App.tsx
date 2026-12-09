@@ -7,11 +7,14 @@ import Splash from './components/Splash'
 import { useDescriber } from './describer'
 import { SIZES, THEMES, useDisplay } from './display'
 import DescribePage from './pages/DescribePage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import ForgotUsernamePage from './pages/ForgotUsernamePage'
 import HistoryPage from './pages/HistoryPage'
 import LoginPage from './pages/LoginPage'
 import ProfilePage from './pages/ProfilePage'
 import RegisterPage from './pages/RegisterPage'
 import ReportPage from './pages/ReportPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 
 export default function App() {
   const { username } = useAuth()
@@ -63,6 +66,9 @@ export default function App() {
         <Route path="/" element={<DescribePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-username" element={<ForgotUsernamePage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/profile" element={<RequireAuth purpose="view your account"><ProfilePage /></RequireAuth>} />
         <Route path="/history" element={<RequireAuth purpose="view your history"><HistoryPage /></RequireAuth>} />
         <Route path="/report" element={<RequireAuth purpose="make a report"><ReportPage /></RequireAuth>} />

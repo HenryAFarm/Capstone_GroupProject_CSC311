@@ -73,6 +73,7 @@ a { color: var(--primary); font-weight: bold; text-decoration: underline; }
 .field .hint { margin-bottom: 0.3rem; }
 
 input[type="text"],
+input[type="email"],
 input[type="password"] {
     box-sizing: border-box;
     width: 100%;

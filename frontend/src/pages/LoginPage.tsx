@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../api'
 import { useAuth } from '../auth'
 import AccountTabs from '../components/AccountTabs'
@@ -52,6 +52,9 @@ export default function LoginPage() {
           </label>
         </div>
         <button className="primary" type="submit">Sign in</button>
+        <p className="hint">
+          <Link to="/forgot-username">Forgot username?</Link> · <Link to="/forgot-password">Forgot password?</Link>
+        </p>
       </form>
     </main>
   )
