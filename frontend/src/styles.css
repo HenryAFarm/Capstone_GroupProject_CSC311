@@ -124,7 +124,7 @@ input:focus-visible, .btn:focus-visible, button:focus-visible, a:focus-visible, 
 .actions { margin-bottom: 1rem; }
 
 /* Menu, title and display bars */
-.menu-bar { display: flex; gap: 0.25rem; padding: 0.2rem 1rem; background: var(--surface); }
+.menu-bar { display: flex; gap: 0.25rem; padding: 0.2rem 1rem; background: var(--surface); border-bottom: 2px solid var(--border); }
 .menu { position: relative; }
 .menu-bar .menu-title, .menu li button {
     min-height: 2rem;
