@@ -17,7 +17,7 @@ only accepts connections from this computer, so the picture does not leave it.
 
 ## Running the application
 
-You need Java 25 and Node.js. Commands are for PowerShell, from the project folder.
+You need Java 25, Node.js and Docker Desktop (for the PostgreSQL database, see Database below). Commands are for PowerShell, from the project folder.
 
 1. Build the screens (first time, and after changing anything in `frontend/`):
 
@@ -28,7 +28,7 @@ You need Java 25 and Node.js. Commands are for PowerShell, from the project fold
    cd ..
    ```
 
-2. Start the app. `mvnw` needs `JAVA_HOME`; point it at your Java 25 folder if it is not already set:
+2. Start the database (see Database below), then the app. `mvnw` needs `JAVA_HOME`; point it at your Java 25 folder if it is not already set:
 
    ```powershell
    $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.5.0.2"
@@ -77,19 +77,22 @@ Then the only thing you would need to do! Is to run the application and then ope
 |---|---|
 | `FLORENCE_ENABLED=false` | Skip Florence-2 and use only the small model |
 | `SERVER_ADDRESS=0.0.0.0` | Let other computers connect. Their photos are then sent over the network |
-| `AZURE_SQL_URL`, `AZURE_SQL_USERNAME`, `AZURE_SQL_PASSWORD`, `DB_DIALECT` | Use Azure SQL (below) |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Use a different PostgreSQL server (below) |
 
 ## Database
 
-Embedded Apache Derby by default. It needs no setup: the app creates its files in a `data` folder on first run,
-so each computer has its own accounts and saved descriptions.
+PostgreSQL. Start it once with Docker (Docker Desktop must be running), before starting the app:
 
-To use Azure SQL Database instead, set these before starting the app:
+```powershell
+docker compose up -d
+```
 
-- `AZURE_SQL_URL`, for example `jdbc:sqlserver://<server>.database.windows.net:1433;database=<db>;encrypt=true;trustServerCertificate=false;loginTimeout=30;`
-- `AZURE_SQL_USERNAME`
-- `AZURE_SQL_PASSWORD`
-- `DB_DIALECT=org.hibernate.dialect.SQLServerDialect`
+This creates a database `imagedescriber` (user `app`, password `app`) on port 5433. The app creates its
+tables on first run. Accounts and saved descriptions live in the `pgdata` Docker volume. To stop the
+database: `docker compose down`.
+
+To use another PostgreSQL server, set `DB_URL` (for example `jdbc:postgresql://host:5432/dbname`),
+`DB_USERNAME` and `DB_PASSWORD` before starting the app.
 
 ## API
 
