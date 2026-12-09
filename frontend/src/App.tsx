@@ -22,7 +22,6 @@ export default function App() {
     <>
       <Splash />
       <header>
-        <MenuBar />
         <div className="top-bar">
           <Link className="brand" to="/">Image Describer</Link>
           {username ? (
@@ -37,6 +36,7 @@ export default function App() {
             </div>
           )}
         </div>
+        <MenuBar />
         <div className="display-bar">
           <div className="group" role="group" aria-label="Text size">
             <strong>Text size</strong>
